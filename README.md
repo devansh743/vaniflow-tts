@@ -39,13 +39,22 @@ node --env-file=.env server.js
 
 Open [http://localhost:3000](http://localhost:3000).
 
-## Configure a public deployment
+## Deploy to Netlify
 
-Deploy this project to a host that runs a persistent Node.js server. Set `GEMINI_API_KEY` in the host's private environment-variable settings; do not put it in GitHub source, frontend code, or a GitHub Pages static site. Configure `PORT` if required by the host.
+The repository includes Netlify configuration, a build script that publishes the page as `index.html`, and a serverless function for `/api/generate`. Netlify Drop only deploys static files and does not run this function; connect the site to GitHub for continuous deployment:
 
-VaniFlow proxies generation through its same-origin `/api/generate` endpoint. The server validates voice, style, and text length, limits each client address to five requests per 15 minutes, and enforces a shared daily request cap (`MAX_DAILY_REQUESTS`, default `100`). These in-memory limits are intended as an additional safeguard for a single server process; they reset when the process restarts and do not coordinate across multiple instances. Behind a reverse proxy, multiple visitors may share the same address limit; add platform-level, client-aware rate limiting before production. Also set an appropriate usage quota and restrictions for the Gemini key in Google Cloud/AI Studio.
+1. In Netlify, open the existing site and choose **Site configuration → Build & deploy → Continuous deployment → Link repository**.
+2. Select the GitHub repository `devansh743/vaniflow-tts` and the `main` branch. Netlify reads build and function settings from `netlify.toml`.
+3. In the site's environment-variable settings, add `GEMINI_API_KEY` and make it available to **Functions**. Use a newly rotated key; do not put it in `netlify.toml`, GitHub, or this chat.
+4. Save the variable and trigger a new deploy so the function receives it.
 
-The app does not expose the server key to visitors, but its public generation endpoint still uses your Gemini quota within the configured limits. Do not deploy it with a valuable unrestricted key or rely on application limits alone.
+The function validates text, voice, and style, limits each client IP to five requests per 15 minutes, and applies a daily cap (`MAX_DAILY_REQUESTS`, default `100`). These counters are in memory on a function instance; serverless cold starts and scaling can reset or multiply those limits. Set a hard usage quota and restrict the Gemini key in Google AI Studio. Treat the application limits as an extra guard, not a billing limit.
+
+The Gemini key stays server-side, but the public endpoint still spends its quota. Revoke any key previously shared in chat and use a replacement configured only in Netlify's private environment settings.
+
+## Run on a Node.js server
+
+For a non-Netlify host, run `server.js` and set `GEMINI_API_KEY` in the host's private environment-variable settings. Configure `PORT` if required. The Node server applies the same per-client request limit and daily cap; those in-memory limits reset on restart and do not coordinate across instances.
 
 ## Usage
 
@@ -59,7 +68,13 @@ If Gemini TTS is unavailable, the browser's Web Speech API can provide a speech 
 
 ## Implementation
 
-The frontend is a single HTML page with inline CSS and JavaScript. `server.js` serves the page and proxies validated TTS requests to Google's Generative Language API using the server-only environment variable. The Gemini response contains PCM audio, which is played in the browser and encoded to MP3 using `lamejs`.
+The frontend is a single HTML page with inline CSS and JavaScript. `lib/gemini-tts.cjs` validates requests and calls Google's Generative Language API with the server-only environment variable. `server.js` provides a local/Node server; `netlify/functions/generate.mjs` provides the Netlify endpoint. The Gemini response contains PCM audio, which is played in the browser and encoded to MP3 using `lamejs`.
+
+Run the Netlify function checks with:
+
+```powershell
+node --test test/netlify-function.test.mjs
+```
 
 ## Third-party services and libraries
 
@@ -74,8 +89,19 @@ The frontend is a single HTML page with inline CSS and JavaScript. `server.js` s
 ```text
 .
 ├── .env.example
+├── .nvmrc
+├── lib/
+│   └── gemini-tts.cjs
+├── netlify/
+│   └── functions/
+│       └── generate.mjs
+├── netlify.toml
 ├── README.md
+├── scripts/
+│   └── build.mjs
 ├── server.js
+├── test/
+│   └── netlify-function.test.mjs
 └── vaniflow_main.html
 ```
 

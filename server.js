@@ -1,24 +1,14 @@
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { generateAudio, validateGenerationRequest } = require('./lib/gemini-tts.cjs');
 
 const PORT = Number.parseInt(process.env.PORT || '3000', 10);
-const MAX_TEXT_LENGTH = 4000;
 const MAX_BODY_BYTES = 64 * 1024;
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const MAX_REQUESTS_PER_WINDOW = 5;
 const DAILY_REQUEST_LIMIT = Number.parseInt(process.env.MAX_DAILY_REQUESTS || '100', 10);
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
-const GEMINI_ENDPOINT =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent'
-const VALID_VOICES = new Set(['Kore', 'Puck', 'Zephyr', 'Charon', 'Fenrir', 'Aoede', 'Leda']);
-const VALID_STYLES = new Set([
-  'naturally and clearly',
-  'cheerfully and warmly',
-  'calmly and soothingly',
-  'in a professional news anchor tone',
-  'expressively like a storyteller'
-]);
 const clientWindows = new Map();
 let dailyRequestDate = new Date().toISOString().slice(0, 10);
 let dailyRequestCount = 0;
@@ -119,27 +109,9 @@ async function handleGenerate(request, response) {
   }
 
   const body = await readJsonBody(request);
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    sendJson(response, 400, { error: 'Request body must be a JSON object.' });
-    return;
-  }
-
-  const text = typeof body.text === 'string' ? body.text.trim() : '';
-  const voiceName = body.voiceName;
-  const stylePrompt = body.stylePrompt;
-
-  if (!text) {
-    sendJson(response, 400, { error: 'Enter text before generating speech.' });
-    return;
-  }
-
-  if (text.length > MAX_TEXT_LENGTH) {
-    sendJson(response, 400, { error: `Text must be ${MAX_TEXT_LENGTH} characters or fewer.` });
-    return;
-  }
-
-  if (!VALID_VOICES.has(voiceName) || !VALID_STYLES.has(stylePrompt)) {
-    sendJson(response, 400, { error: 'Choose a supported voice and speaking style.' });
+  const input = validateGenerationRequest(body);
+  if (input.error) {
+    sendJson(response, input.status, { error: input.error });
     return;
   }
 
@@ -149,62 +121,8 @@ async function handleGenerate(request, response) {
     return;
   }
 
-  let geminiResponse;
-
-  try {
-    geminiResponse = await fetch(GEMINI_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': GEMINI_API_KEY
-      },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: `Say ${stylePrompt}: ${text}` }] }],
-        generationConfig: {
-          responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName }
-            }
-          }
-        },
-        model: 'gemini-2.5-flash-preview-tts'
-      }),
-      signal: AbortSignal.timeout(60000)
-    });
-  } catch (error) {
-    console.error('Gemini upstream request failed:', error.name || 'Error');
-    sendJson(response, 502, { error: 'Gemini TTS could not be reached. Try again later.' });
-    return;
-  }
-
-  if (!geminiResponse.ok) {
-    sendJson(response, 502, {
-      error: geminiResponse.status === 429
-        ? 'Gemini is temporarily rate-limited. Try again later.'
-        : 'Gemini TTS could not generate audio. Check the server configuration and try again.'
-    });
-    return;
-  }
-
-  let result;
-  try {
-    result = await geminiResponse.json();
-  } catch {
-    sendJson(response, 502, { error: 'Gemini returned an unreadable audio response.' });
-    return;
-  }
-
-  const audioPart = result?.candidates?.[0]?.content?.parts?.[0];
-  const audioData = audioPart?.inlineData?.data;
-  const mimeType = audioPart?.inlineData?.mimeType || '';
-
-  if (!audioData || !mimeType.startsWith('audio/')) {
-    sendJson(response, 502, { error: 'Gemini did not return audio. Try again.' });
-    return;
-  }
-
-  sendJson(response, 200, { audioData, mimeType });
+  const result = await generateAudio({ ...input, apiKey: GEMINI_API_KEY });
+  sendJson(response, result.status, result.body);
 }
 
 async function servePage(response) {
