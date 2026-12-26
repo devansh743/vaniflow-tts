@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VaniFlow — Text-to-Speech Studio</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Google Font: Inter & Noto Sans for crisp Hindi/Gujarati rendering -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Gujarati:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Devanagari', 'Noto Sans Gujarati', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom subtle animations for the speaking waveform */
+    @keyframes wave {
+      0%, 100% { height: 6px; }
+      50% { height: 22px; }
+    }
+    .wave-bar {
+      width: 4px;
+      height: 6px;
+      border-radius: 9999px;
+      background-color: #6366f1;
+      transition: height 0.2s ease;
+    }
+    .is-speaking .wave-bar:nth-child(1) { animation: wave 0.9s ease-in-out infinite 0.0s; }
+    .is-speaking .wave-bar:nth-child(2) { animation: wave 0.9s ease-in-out infinite 0.15s; }
+    .is-speaking .wave-bar:nth-child(3) { animation: wave 0.9s ease-in-out infinite 0.3s; }
+    .is-speaking .wave-bar:nth-child(4) { animation: wave 0.9s ease-in-out infinite 0.45s; }
+    .is-speaking .wave-bar:nth-child(5) { animation: wave 0.9s ease-in-out infinite 0.2s; }
+
+    /* Custom range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -5px;
+      background-color: #4f46e5;
+      height: 16px;
+      width: 16px;
+      border-radius: 9999px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+    }
+    input[type="range"]::-moz-range-thumb {
+      background-color: #4f46e5;
+      height: 16px;
+      width: 16px;
+      border-radius: 9999px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Hide scrollbar for horizontal tab scroll on small screens */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+      <svg id="toast-icon" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+      </svg>
+      <span id="toast-message">Action completed</span>
+    </div>
+  </div>
+
+  <!-- Main Wrapper -->
+  <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shadow-brand-500/30">
+          <!-- Soundwave logo icon -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 6v12m-4-8v4m8-5v6m4-3v0M4 12v0"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900 leading-none">VaniFlow</h1>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">Simple, natural Text-to-Speech Studio</p>
+        </div>
+      </div>
+
+      <!-- Status Indicator -->
+      <div id="status-badge" class="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-white border border-slate-200/80 shadow-sm self-start sm:self-auto">
+        <div id="waveform" class="flex items-center gap-1 h-5">
+          <span class="wave-bar bg-slate-300"></span>
+          <span class="wave-bar bg-slate-300"></span>
+          <span class="wave-bar bg-slate-300"></span>
+          <span class="wave-bar bg-slate-300"></span>
+          <span class="wave-bar bg-slate-300"></span>
+        </div>
+        <span id="status-text" class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Ready</span>
+      </div>
+    </header>
+
+    <!-- Main Card -->
+    <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
+      
+      <!-- 1. Language Mode Selector -->
+      <div class="border-b border-slate-100 px-4 sm:px-6 pt-5 pb-4 bg-slate-50/50">
+        <div class="flex items-center justify-between mb-3">
+          <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Language Mode</label>
+          <span class="text-xs text-slate-400">Select to filter voices</span>
+        </div>
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Language modes">
+          <button type="button" data-mode="en" class="mode-tab whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition-all bg-brand-600 text-white shadow-sm">
+            English
+          </button>
+          <button type="button" data-mode="hi" class="mode-tab whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+            Hindi (हिन्दी)
+          </button>
+          <button type="button" data-mode="gu" class="mode-tab whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+            Gujarati (ગુજરાતી)
+          </button>
+          <button type="button" data-mode="hinglish" class="mode-tab whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+            Hindi + English
+          </button>
+          <button type="button" data-mode="gujlish" class="mode-tab whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+            Gujarati + English
+          </button>
+        </div>
+
+        <!-- Contextual Tip for Mixed Modes -->
+        <div id="mixed-mode-tip" class="hidden mt-3 p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-2.5 text-xs text-indigo-900 leading-relaxed">
+            <svg class="w-4 h-4 text-indigo-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <span id="mixed-tip-text">Tip: Using Devanagari script mixed with English words gives the most natural pronunciation.</span>
+          </div>
+          <div class="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-indigo-100 shrink-0 self-start sm:self-auto">
+            <span class="text-[11px] font-medium text-slate-500 pl-2 pr-1">Base voice:</span>
+            <button type="button" id="base-native-btn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-600 text-white transition-all">Hindi</button>
+            <button type="button" id="base-en-btn" class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition-all">English</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Voice Selector & Notice -->
+      <div class="px-4 sm:px-6 pt-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Gemini AI Voice Selector -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label for="gemini-voice-select" class="text-xs font-semibold uppercase tracking-wider text-slate-500">AI Voice (Gemini TTS)</label>
+              <span class="text-[11px] font-medium text-brand-600 bg-brand-50 px-2 py-0.5 rounded-md">Downloadable MP3</span>
+            </div>
+            <div class="relative">
+              <select id="gemini-voice-select" class="w-full appearance-none bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-2xl px-4 py-3 pr-10 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all">
+                <option value="Kore">Kore (Firm & Clear)</option>
+                <option value="Puck">Puck (Upbeat & Friendly)</option>
+                <option value="Zephyr">Zephyr (Bright & Natural)</option>
+                <option value="Charon">Charon (Informative)</option>
+                <option value="Fenrir">Fenrir (Excitable & Warm)</option>
+                <option value="Aoede">Aoede (Breezy & Smooth)</option>
+                <option value="Leda">Leda (Youthful)</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Speaking Style / Tone -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label for="style-select" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Voice Style / Tone</label>
+              <span class="text-[11px] text-slate-400">Guides AI delivery</span>
+            </div>
+            <div class="relative">
+              <select id="style-select" class="w-full appearance-none bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-2xl px-4 py-3 pr-10 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all">
+                <option value="naturally and clearly">Natural & Clear</option>
+                <option value="cheerfully and warmly">Cheerful & Warm</option>
+                <option value="calmly and soothingly">Calm & Soothing</option>
+                <option value="in a professional news anchor tone">News Anchor</option>
+                <option value="expressively like a storyteller">Storyteller</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible Browser Fallback Voice Selector -->
+        <details class="mt-3 group">
+          <summary class="text-xs font-medium text-slate-400 hover:text-slate-600 cursor-pointer list-none inline-flex items-center gap-1.5 select-none">
+            <svg class="w-3.5 h-3.5 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+            Browser fallback voice settings (used if offline)
+          </summary>
+          <div class="mt-2.5 p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+              <label for="voice-select" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Device Voice</label>
+              <label class="inline-flex items-center gap-2 text-xs text-slate-500 cursor-pointer select-none">
+                <input type="checkbox" id="show-all-voices" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                <span>Show all installed voices</span>
+              </label>
+            </div>
+            <div class="relative">
+              <select id="voice-select" class="w-full appearance-none bg-white border border-slate-200 text-slate-800 text-sm rounded-xl px-3.5 py-2.5 pr-10 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all">
+                <option value="">Loading available voices...</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+              </div>
+            </div>
+            <!-- Missing Voice Notice -->
+            <div id="voice-warning" class="hidden mt-2.5 p-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-800 text-xs flex items-start gap-2">
+              <svg class="w-4 h-4 text-amber-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+              </svg>
+              <span id="voice-warning-text">No dedicated voice found for this language on your device. Showing all available voices instead.</span>
+            </div>
+          </div>
+        </details>
+
+        <!-- Gemini API Key Setting (needed when running locally as a file) -->
+        <details class="mt-2 group">
+          <summary class="text-xs font-medium text-brand-600 hover:text-brand-700 cursor-pointer list-none inline-flex items-center gap-1.5 select-none">
+            <svg class="w-3.5 h-3.5 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+            Gemini API Key (required for MP3 download when running locally)
+          </summary>
+          <div class="mt-2.5 p-3.5 rounded-2xl bg-indigo-50/50 border border-indigo-100 flex flex-col sm:flex-row gap-2">
+            <input type="password" id="api-key-input" placeholder="Paste your Gemini API key (saved in this browser)" class="flex-1 bg-white border border-slate-200 text-slate-800 text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+            <button type="button" id="save-key-btn" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition-all shrink-0">Save Key</button>
+          </div>
+        </details>
+      </div>
+
+      <!-- 3. Textarea & Quick Samples -->
+      <div class="px-4 sm:px-6 pt-5 pb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <label for="text-input" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Your Text</label>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="sample-btn" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium text-brand-700 bg-brand-50 hover:bg-brand-100 transition-colors">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+              </svg>
+              Load Sample
+            </button>
+            <button type="button" id="copy-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors" title="Copy text">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+              </svg>
+              Copy
+            </button>
+            <button type="button" id="clear-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 transition-colors" title="Clear text">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+              </svg>
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <div class="relative">
+          <textarea 
+            id="text-input" 
+            rows="6" 
+            placeholder="Type or paste your text here to convert it into natural speech..."
+            class="w-full rounded-2xl border border-slate-200 bg-slate-50/40 p-4 text-base text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all resize-y leading-relaxed"
+          ></textarea>
+        </div>
+
+        <!-- Counters & Quick Info -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mt-2.5 text-xs text-slate-400">
+          <div class="flex items-center gap-3">
+            <span id="char-count">0 characters</span>
+            <span>•</span>
+            <span id="word-count">0 words</span>
+          </div>
+          <span class="text-[11px]">Powered by Gemini TTS with browser Web Speech fallback</span>
+        </div>
+      </div>
+
+      <!-- Generated Audio Player Container -->
+      <div id="audio-player-container" class="hidden px-4 sm:px-6 pb-4">
+        <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-indigo-900 flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path>
+              </svg>
+              Generated Studio Audio
+            </span>
+            <span id="audio-meta" class="text-[11px] font-medium text-indigo-600">24 kHz PCM → WAV / MP3</span>
+          </div>
+          <audio id="audio-player" controls class="w-full h-10 rounded-xl"></audio>
+        </div>
+      </div>
+
+      <!-- 4. Audio Tuning Sliders -->
+      <div class="px-4 sm:px-6 py-5 bg-slate-50/70 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <!-- Speed / Rate -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label for="rate-slider" class="text-xs font-semibold text-slate-600">Speed</label>
+            <span id="rate-value" class="text-xs font-semibold text-brand-600 bg-brand-50 px-2 py-0.5 rounded-md">1.0x</span>
+          </div>
+          <input type="range" id="rate-slider" min="0.5" max="2" step="0.1" value="1" class="w-full">
+          <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+            <span>0.5x</span>
+            <span>1.0x</span>
+            <span>2.0x</span>
+          </div>
+        </div>
+
+        <!-- Pitch -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label for="pitch-slider" class="text-xs font-semibold text-slate-600">Pitch</label>
+            <span id="pitch-value" class="text-xs font-semibold text-brand-600 bg-brand-50 px-2 py-0.5 rounded-md">1.0</span>
+          </div>
+          <input type="range" id="pitch-slider" min="0.5" max="1.5" step="0.1" value="1" class="w-full">
+          <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+            <span>Low</span>
+            <span>Normal</span>
+            <span>High</span>
+          </div>
+        </div>
+
+        <!-- Volume -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label for="volume-slider" class="text-xs font-semibold text-slate-600">Volume</label>
+            <span id="volume-value" class="text-xs font-semibold text-brand-600 bg-brand-50 px-2 py-0.5 rounded-md">100%</span>
+          </div>
+          <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="1" class="w-full">
+          <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+            <span>0%</span>
+            <span>50%</span>
+            <span>100%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Playback Controls -->
+      <div class="px-4 sm:px-6 py-5 border-t border-slate-100 flex flex-wrap items-center justify-center sm:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+          <!-- Generate & Play Button (Gemini TTS) -->
+          <button type="button" id="play-btn" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-semibold text-sm shadow-sm shadow-brand-500/30 transition-all disabled:opacity-60 disabled:cursor-not-allowed">
+            <svg id="play-spinner" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <svg id="play-icon" class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z"></path>
+            </svg>
+            <span id="play-label">Generate &amp; Play</span>
+          </button>
+
+          <!-- Download MP3 Button -->
+          <button type="button" id="download-btn" disabled class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold text-sm shadow-sm shadow-emerald-500/20 transition-all disabled:opacity-40 disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+            </svg>
+            <span>Download MP3</span>
+          </button>
+
+          <!-- Pause / Resume Button -->
+          <button type="button" id="pause-btn" disabled class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-white border border-slate-200 hover:bg-slate-50 active:scale-[0.98] text-slate-700 font-semibold text-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+            <svg id="pause-icon" class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+              <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>
+            </svg>
+            <span id="pause-label">Pause</span>
+          </button>
+
+          <!-- Stop Button -->
+          <button type="button" id="stop-btn" disabled class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 active:scale-[0.98] text-slate-700 font-semibold text-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed" title="Stop">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+              <path d="M6 6h12v12H6z"></path>
+            </svg>
+            <span class="hidden sm:inline">Stop</span>
+          </button>
+        </div>
+
+        <button type="button" id="reset-sliders-btn" class="text-xs font-medium text-slate-500 hover:text-slate-800 transition-colors">
+          Reset audio settings
+        </button>
+      </div>
+    </div>
+
+    <!-- Footer Note -->
+    <footer class="mt-8 text-center text-xs text-slate-400 space-y-2">
+      <p>Audio is generated via Gemini TTS and exported as downloadable <code>.mp3</code> files. If offline or unavailable, VaniFlow automatically falls back to your browser's built-in speech preview.</p>
+      <p class="text-slate-500">
+        Designed &amp; developed by
+        <a href="#" class="font-semibold text-slate-700 hover:text-brand-600 transition-colors">Devansh Soni</a>
+        &middot; &copy; 2026 VaniFlow
+      </p>
+    </footer>
+  </main>
+
+  <!-- lamejs CDN for client-side PCM to MP3 encoding -->
+  <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+
+  <script>
+    // Ensure Web Speech API is supported for fallback
+    const isSpeechSupported = 'speechSynthesis' in window;
+    const synth = window.speechSynthesis;
+
+    // Sample text presets for each language mode
+    const SAMPLES = {
+      en: "Welcome to VaniFlow! This is a simple, fast, and natural text-to-speech studio running right inside your browser. Feel free to adjust the speed and pitch to match your preference.",
+      hi: "वाणीफ्लो में आपका स्वागत है। यह आपके ब्राउज़र में चलने वाला एक सरल और तेज़ टेक्स्ट-टू-स्पीच स्टूडियो है। अपनी पसंद के अनुसार गति और पिच को बदलकर देखें।",
+      gu: "વાણીફ્લોમાં આપનું સ્વાગત છે. આ તમારા બ્રાઉઝરમાં ચાલતું એક સરળ અને ઝડપી ટેક્સ્ટ-ટુ-સ્પીચ સ્ટુડિયો છે. તમારી પસંદ મુજબ સ્પીડ અને પિચ બદલીને અજમાવો.",
+      hinglish: "नमस्ते! VaniFlow में आपका welcome है। आप यहाँ Hindi और English को mix करके आसानी से natural voice generate कर सकते हैं। Just type your text and click Generate & Play!",
+      gujlish: "નમસ્તે! VaniFlow માં તમારું welcome છે. તમે અહીં Gujarati અને English ને mix કરીને easily natural voice generate કરી શકો છો. Just type your text and click Generate & Play!"
+    };
+
+    // Language configuration
+    const MODE_CONFIG = {
+      en: { label: 'English', prefix: 'en', isMixed: false },
+      hi: { label: 'Hindi', prefix: 'hi', isMixed: false },
+      gu: { label: 'Gujarati', prefix: 'gu', isMixed: false },
+      hinglish: { label: 'Hindi + English', prefix: 'hi', nativeLabel: 'Hindi', tip: 'Tip: Using Devanagari script mixed with English words gives the most natural pronunciation.', isMixed: true },
+      gujlish: { label: 'Gujarati + English', prefix: 'gu', nativeLabel: 'Gujarati', tip: 'Tip: Using Gujarati script mixed with English words gives the most natural pronunciation.', isMixed: true }
+    };
+
+    // Application state
+    let allVoices = [];
+    let currentMode = 'en';
+    let mixedBase = 'native'; // 'native' or 'en'
+    let isPaused = false;
+    let isSpeaking = false;
+    let currentAudioUrl = null;
+    let currentPcm16 = null;
+    let currentSampleRate = 24000;
+    let usingFallback = false;
+
+    // DOM elements
+    const modeTabs = document.querySelectorAll('.mode-tab');
+    const mixedModeTip = document.getElementById('mixed-mode-tip');
+    const mixedTipText = document.getElementById('mixed-tip-text');
+    const baseNativeBtn = document.getElementById('base-native-btn');
+    const baseEnBtn = document.getElementById('base-en-btn');
+
+    const geminiVoiceSelect = document.getElementById('gemini-voice-select');
+    const styleSelect = document.getElementById('style-select');
+    const apiKeyInput = document.getElementById('api-key-input');
+    const saveKeyBtn = document.getElementById('save-key-btn');
+    const voiceSelect = document.getElementById('voice-select');
+    const showAllVoicesCheckbox = document.getElementById('show-all-voices');
+    const voiceWarning = document.getElementById('voice-warning');
+    const voiceWarningText = document.getElementById('voice-warning-text');
+
+    const textInput = document.getElementById('text-input');
+    const charCount = document.getElementById('char-count');
+    const wordCount = document.getElementById('word-count');
+    const sampleBtn = document.getElementById('sample-btn');
+    const copyBtn = document.getElementById('copy-btn');
+    const clearBtn = document.getElementById('clear-btn');
+
+    const audioPlayerContainer = document.getElementById('audio-player-container');
+    const audioPlayer = document.getElementById('audio-player');
+    const audioMeta = document.getElementById('audio-meta');
+    const downloadBtn = document.getElementById('download-btn');
+
+    const rateSlider = document.getElementById('rate-slider');
+    const pitchSlider = document.getElementById('pitch-slider');
+    const volumeSlider = document.getElementById('volume-slider');
+    const rateValue = document.getElementById('rate-value');
+    const pitchValue = document.getElementById('pitch-value');
+    const volumeValue = document.getElementById('volume-value');
+    const resetSlidersBtn = document.getElementById('reset-sliders-btn');
+
+    const playBtn = document.getElementById('play-btn');
+    const playSpinner = document.getElementById('play-spinner');
+    const playIcon = document.getElementById('play-icon');
+    const playLabel = document.getElementById('play-label');
+    const pauseBtn = document.getElementById('pause-btn');
+    const pauseIcon = document.getElementById('pause-icon');
+    const pauseLabel = document.getElementById('pause-label');
+    const stopBtn = document.getElementById('stop-btn');
+
+    const waveform = document.getElementById('waveform');
+    const statusText = document.getElementById('status-text');
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toast-message');
+
+    // Helper: Show non-blocking toast notification
+    let toastTimer;
+    function showToast(message) {
+      toastMessage.textContent = message;
+      toast.classList.remove('translate-y-16', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-16', 'opacity-0');
+      }, 2600);
+    }
+
+    // Update live character & word counters
+    function updateCounters() {
+      const text = textInput.value;
+      const chars = text.length;
+      const words = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+      charCount.textContent = `${chars} ${chars === 1 ? 'character' : 'characters'}`;
+      wordCount.textContent = `${words} ${words === 1 ? 'word' : 'words'}`;
+    }
+
+    // Determine active language prefix to filter browser fallback voices
+    function getTargetLangPrefix() {
+      const config = MODE_CONFIG[currentMode];
+      if (config.isMixed && mixedBase === 'en') {
+        return 'en';
+      }
+      return config.prefix;
+    }
+
+    // Load and populate browser fallback voice dropdown
+    function populateVoices() {
+      if (!isSpeechSupported) {
+        voiceSelect.innerHTML = '<option value="">Web Speech API not supported in this browser</option>';
+        return;
+      }
+
+      allVoices = synth.getVoices();
+      const targetPrefix = getTargetLangPrefix();
+      const showAll = showAllVoicesCheckbox.checked;
+
+      const matchingVoices = allVoices.filter(v =>
+        v.lang.toLowerCase().startsWith(targetPrefix)
+      );
+
+      voiceSelect.innerHTML = '';
+
+      if (matchingVoices.length === 0 && allVoices.length > 0) {
+        const targetName = targetPrefix === 'hi' ? 'Hindi' : targetPrefix === 'gu' ? 'Gujarati' : 'English';
+        voiceWarningText.textContent = `No dedicated ${targetName} (${targetPrefix}-*) voice pack was found on your device. Showing all available voices as a fallback.`;
+        voiceWarning.classList.remove('hidden');
+
+        allVoices.forEach(voice => {
+          const opt = document.createElement('option');
+          opt.value = voice.voiceURI;
+          opt.textContent = `${voice.name} (${voice.lang})`;
+          voiceSelect.appendChild(opt);
+        });
+      } else {
+        voiceWarning.classList.add('hidden');
+        const listToRender = showAll ? allVoices : matchingVoices;
+
+        if (listToRender.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = 'No voices available yet...';
+          voiceSelect.appendChild(opt);
+          return;
+        }
+
+        const sortedVoices = [...listToRender].sort((a, b) => {
+          const aMatches = a.lang.toLowerCase().startsWith(targetPrefix) ? 0 : 1;
+          const bMatches = b.lang.toLowerCase().startsWith(targetPrefix) ? 0 : 1;
+          if (aMatches !== bMatches) return aMatches - bMatches;
+          return a.name.localeCompare(b.name);
+        });
+
+        sortedVoices.forEach(voice => {
+          const opt = document.createElement('option');
+          opt.value = voice.voiceURI;
+          const isMatch = voice.lang.toLowerCase().startsWith(targetPrefix);
+          opt.textContent = `${isMatch && showAll ? '★ ' : ''}${voice.name} (${voice.lang})`;
+          voiceSelect.appendChild(opt);
+        });
+
+        const firstMatch = sortedVoices.find(v => v.lang.toLowerCase().startsWith(targetPrefix));
+        if (firstMatch) {
+          voiceSelect.value = firstMatch.voiceURI;
+        }
+      }
+    }
+
+    // Update UI visual state (waveform, buttons, status badge)
+    function setSpeakingState(state) {
+      const bars = waveform ? waveform.querySelectorAll('.wave-bar') : [];
+
+      if (state === 'loading') {
+        playBtn.disabled = true;
+        playSpinner.classList.remove('hidden');
+        playIcon.classList.add('hidden');
+        playLabel.textContent = 'Generating...';
+        if (waveform) waveform.classList.remove('is-speaking');
+        bars.forEach(b => {
+          b.classList.remove('bg-slate-300', 'bg-brand-600', 'bg-amber-400');
+          b.classList.add('bg-indigo-400');
+        });
+        statusText.textContent = 'Generating';
+        statusText.className = 'text-xs font-semibold text-indigo-600 uppercase tracking-wider';
+        pauseBtn.disabled = true;
+        stopBtn.disabled = true;
+      } else if (state === 'speaking') {
+        playBtn.disabled = false;
+        playSpinner.classList.add('hidden');
+        playIcon.classList.remove('hidden');
+        playLabel.textContent = 'Generate & Play';
+        isSpeaking = true;
+        isPaused = false;
+        if (waveform) waveform.classList.add('is-speaking');
+        bars.forEach(b => {
+          b.classList.remove('bg-slate-300', 'bg-amber-400', 'bg-indigo-400');
+          b.classList.add('bg-brand-600');
+        });
+        statusText.textContent = 'Speaking';
+        statusText.className = 'text-xs font-semibold text-brand-600 uppercase tracking-wider';
+        pauseBtn.disabled = false;
+        stopBtn.disabled = false;
+        pauseLabel.textContent = 'Pause';
+        pauseIcon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>';
+      } else if (state === 'paused') {
+        playBtn.disabled = false;
+        playSpinner.classList.add('hidden');
+        playIcon.classList.remove('hidden');
+        playLabel.textContent = 'Generate & Play';
+        isSpeaking = true;
+        isPaused = true;
+        if (waveform) waveform.classList.remove('is-speaking');
+        bars.forEach(b => {
+          b.classList.remove('bg-slate-300', 'bg-brand-600', 'bg-indigo-400');
+          b.classList.add('bg-amber-400');
+        });
+        statusText.textContent = 'Paused';
+        statusText.className = 'text-xs font-semibold text-amber-600 uppercase tracking-wider';
+        pauseBtn.disabled = false;
+        stopBtn.disabled = false;
+        pauseLabel.textContent = 'Resume';
+        pauseIcon.innerHTML = '<path d="M8 5v14l11-7z"></path>';
+      } else {
+        playBtn.disabled = false;
+        playSpinner.classList.add('hidden');
+        playIcon.classList.remove('hidden');
+        playLabel.textContent = 'Generate & Play';
+        isSpeaking = false;
+        isPaused = false;
+        if (waveform) waveform.classList.remove('is-speaking');
+        bars.forEach(b => {
+          b.classList.remove('bg-brand-600', 'bg-amber-400', 'bg-indigo-400');
+          b.classList.add('bg-slate-300');
+        });
+        statusText.textContent = 'Ready';
+        statusText.className = 'text-xs font-semibold text-slate-500 uppercase tracking-wider';
+        pauseBtn.disabled = true;
+        stopBtn.disabled = true;
+        pauseLabel.textContent = 'Pause';
+        pauseIcon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>';
+      }
+    }
+
+    // Helper: Base64 string to ArrayBuffer
+    function base64ToArrayBuffer(base64) {
+      const binaryString = atob(base64);
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      return bytes.buffer;
+    }
+
+    // Helper: Wrap raw signed PCM16 samples in a standard WAV container
+    function pcmToWav(pcm16, sampleRate = 24000) {
+      const buffer = new ArrayBuffer(44 + pcm16.length * 2);
+      const view = new DataView(buffer);
+
+      const writeString = (offset, string) => {
+        for (let i = 0; i < string.length; i++) {
+          view.setUint8(offset + i, string.charCodeAt(i));
+        }
+      };
+
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + pcm16.length * 2, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true); // PCM chunk size
+      view.setUint16(20, 1, true);  // PCM format
+      view.setUint16(22, 1, true);  // Mono
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true); // Byte rate
+      view.setUint16(32, 2, true);  // Block align
+      view.setUint16(34, 16, true); // Bits per sample
+      writeString(36, 'data');
+      view.setUint32(40, pcm16.length * 2, true);
+
+      let offset = 44;
+      for (let i = 0; i < pcm16.length; i++, offset += 2) {
+        view.setInt16(offset, pcm16[i], true);
+      }
+
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    // Helper: Convert signed PCM16 samples into an MP3 Blob using lamejs
+    function pcmToMp3(pcm16, sampleRate = 24000, kbps = 128) {
+      const mp3encoder = new lamejs.Mp3Encoder(1, sampleRate, kbps); // 1 = mono
+      const mp3Data = [];
+      const sampleBlockSize = 1152; // Standard MP3 frame size
+
+      for (let i = 0; i < pcm16.length; i += sampleBlockSize) {
+        const sampleChunk = pcm16.subarray(i, i + sampleBlockSize);
+        const mp3buf = mp3encoder.encodeBuffer(sampleChunk);
+        if (mp3buf.length > 0) {
+          mp3Data.push(mp3buf);
+        }
+      }
+
+      const mp3End = mp3encoder.flush();
+      if (mp3End.length > 0) {
+        mp3Data.push(mp3End);
+      }
+
+      return new Blob(mp3Data, { type: 'audio/mp3' });
+    }
+
+    // Stop all active audio sources (Gemini audio element or browser speech)
+    function stopAllAudio() {
+      if (isSpeechSupported) synth.cancel();
+      audioPlayer.pause();
+      audioPlayer.currentTime = 0;
+      setSpeakingState('ready');
+    }
+
+    // Fallback: Browser Web Speech API preview
+    function speakWithBrowserFallback(text) {
+      if (!isSpeechSupported) {
+        showToast('Audio generation failed and browser speech is unavailable.');
+        setSpeakingState('ready');
+        return;
+      }
+
+      usingFallback = true;
+      synth.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+
+      const selectedURI = voiceSelect.value;
+      const chosenVoice = allVoices.find(v => v.voiceURI === selectedURI);
+      if (chosenVoice) {
+        utterance.voice = chosenVoice;
+        utterance.lang = chosenVoice.lang;
+      } else {
+        utterance.lang = getTargetLangPrefix();
+      }
+
+      utterance.rate = parseFloat(rateSlider.value);
+      utterance.pitch = parseFloat(pitchSlider.value);
+      utterance.volume = parseFloat(volumeSlider.value);
+
+      utterance.onstart = () => setSpeakingState('speaking');
+      utterance.onend = () => setSpeakingState('ready');
+      utterance.onerror = (e) => {
+        if (e.error !== 'interrupted' && e.error !== 'canceled') {
+          showToast('Fallback playback error occurred.');
+        }
+        setSpeakingState('ready');
+      };
+
+      showToast('Gemini TTS unavailable — using browser speech preview.');
+      synth.speak(utterance);
+    }
+
+    // Core Generate & Play function using Gemini TTS API
+    async function speakText() {
+      const text = textInput.value.trim();
+      if (!text) {
+        showToast('Please enter some text first.');
+        textInput.focus();
+        return;
+      }
+
+      stopAllAudio();
+      setSpeakingState('loading');
+
+      const voiceName = geminiVoiceSelect.value || 'Kore';
+      const stylePrompt = styleSelect.value || 'naturally and clearly';
+      // Uses saved localStorage key when running locally, or Canvas runtime key when left blank
+      const apiKey = (localStorage.getItem('vaniflow_gemini_api_key') || "").trim();
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+      const payload = {
+        contents: [{
+          parts: [{ text: `Say ${stylePrompt}: ${text}` }]
+        }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: voiceName }
+            }
+          }
+        },
+        model: "gemini-2.5-flash-preview-tts"
+      };
+
+      try {
+        let response;
+        let delay = 1000;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (response.ok || response.status < 500) break;
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        }
+
+        if (!response || !response.ok) {
+          throw new Error(`HTTP ${response ? response.status : 'error'}`);
+        }
+
+        const result = await response.json();
+        const part = result?.candidates?.[0]?.content?.parts?.[0];
+        const audioData = part?.inlineData?.data;
+        const mimeType = part?.inlineData?.mimeType || '';
+
+        if (!audioData || !mimeType.startsWith('audio/')) {
+          throw new Error('No audio data returned');
+        }
+
+        const rateMatch = mimeType.match(/rate=(\d+)/);
+        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+        const pcmData = base64ToArrayBuffer(audioData);
+        const pcm16 = new Int16Array(pcmData);
+
+        // Save raw PCM16 samples so the MP3 download button can encode them on demand
+        currentPcm16 = pcm16;
+        currentSampleRate = sampleRate;
+
+        const wavBlob = pcmToWav(pcm16, sampleRate);
+        if (currentAudioUrl) {
+          URL.revokeObjectURL(currentAudioUrl);
+        }
+        currentAudioUrl = URL.createObjectURL(wavBlob);
+
+        usingFallback = false;
+        audioPlayer.src = currentAudioUrl;
+        audioPlayer.playbackRate = parseFloat(rateSlider.value);
+        audioPlayer.volume = parseFloat(volumeSlider.value);
+        audioMeta.textContent = `${voiceName} • ${(sampleRate / 1000).toFixed(0)} kHz PCM`;
+        audioPlayerContainer.classList.remove('hidden');
+        downloadBtn.disabled = false;
+
+        await audioPlayer.play();
+        setSpeakingState('speaking');
+        showToast('Audio generated! Ready to download as MP3.');
+      } catch (err) {
+        speakWithBrowserFallback(text);
+      }
+    }
+
+    // Switch Language Mode
+    function setMode(mode) {
+      currentMode = mode;
+      const config = MODE_CONFIG[mode];
+
+      modeTabs.forEach(tab => {
+        if (tab.dataset.mode === mode) {
+          tab.className = 'mode-tab whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition-all bg-brand-600 text-white shadow-sm';
+        } else {
+          tab.className = 'mode-tab whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
+        }
+      });
+
+      if (config.isMixed) {
+        mixedModeTip.classList.remove('hidden');
+        mixedTipText.textContent = config.tip;
+        baseNativeBtn.textContent = config.nativeLabel;
+        updateMixedBaseButtons();
+      } else {
+        mixedModeTip.classList.add('hidden');
+      }
+
+      populateVoices();
+    }
+
+    function updateMixedBaseButtons() {
+      if (mixedBase === 'native') {
+        baseNativeBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-600 text-white transition-all';
+        baseEnBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition-all';
+      } else {
+        baseEnBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-600 text-white transition-all';
+        baseNativeBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition-all';
+      }
+    }
+
+    // Event Listeners
+    modeTabs.forEach(tab => {
+      tab.addEventListener('click', () => setMode(tab.dataset.mode));
+    });
+
+    baseNativeBtn.addEventListener('click', () => {
+      mixedBase = 'native';
+      updateMixedBaseButtons();
+      populateVoices();
+    });
+
+    baseEnBtn.addEventListener('click', () => {
+      mixedBase = 'en';
+      updateMixedBaseButtons();
+      populateVoices();
+    });
+
+    showAllVoicesCheckbox.addEventListener('change', populateVoices);
+    textInput.addEventListener('input', updateCounters);
+
+    if (apiKeyInput && saveKeyBtn) {
+      apiKeyInput.value = localStorage.getItem('vaniflow_gemini_api_key') || '';
+      saveKeyBtn.addEventListener('click', () => {
+        const key = apiKeyInput.value.trim();
+        if (key) {
+          localStorage.setItem('vaniflow_gemini_api_key', key);
+          showToast('API key saved! You can now generate & download MP3.');
+        } else {
+          localStorage.removeItem('vaniflow_gemini_api_key');
+          showToast('API key cleared.');
+        }
+      });
+    }
+
+    sampleBtn.addEventListener('click', () => {
+      textInput.value = SAMPLES[currentMode];
+      updateCounters();
+      showToast(`Loaded ${MODE_CONFIG[currentMode].label} sample`);
+    });
+
+    copyBtn.addEventListener('click', () => {
+      if (!textInput.value.trim()) {
+        showToast('Nothing to copy');
+        return;
+      }
+      textInput.select();
+      try {
+        document.execCommand('copy');
+        showToast('Text copied to clipboard');
+      } catch (err) {
+        showToast('Could not copy text');
+      }
+      window.getSelection().removeAllRanges();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      stopAllAudio();
+      textInput.value = '';
+      updateCounters();
+      textInput.focus();
+    });
+
+    audioPlayer.addEventListener('play', () => {
+      if (!usingFallback) setSpeakingState('speaking');
+    });
+
+    audioPlayer.addEventListener('pause', () => {
+      if (!usingFallback && audioPlayer.currentTime > 0 && !audioPlayer.ended) {
+        setSpeakingState('paused');
+      }
+    });
+
+    audioPlayer.addEventListener('ended', () => {
+      if (!usingFallback) setSpeakingState('ready');
+    });
+
+    // Download generated audio as an MP3 file
+    downloadBtn.addEventListener('click', () => {
+      if (!currentPcm16) {
+        showToast('Generate audio first to download.');
+        return;
+      }
+
+      if (typeof lamejs === 'undefined') {
+        showToast('MP3 encoder is still loading. Please try again.');
+        return;
+      }
+
+      try {
+        const mp3Blob = pcmToMp3(currentPcm16, currentSampleRate, 128);
+        const mp3Url = URL.createObjectURL(mp3Blob);
+        const a = document.createElement('a');
+        a.href = mp3Url;
+        a.download = `vaniflow-${currentMode}.mp3`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(mp3Url);
+        showToast(`Downloaded vaniflow-${currentMode}.mp3`);
+      } catch (err) {
+        showToast('Failed to encode MP3.');
+      }
+    });
+
+    rateSlider.addEventListener('input', () => {
+      const val = parseFloat(rateSlider.value);
+      rateValue.textContent = `${val.toFixed(1)}x`;
+      if (!usingFallback && audioPlayer.src) {
+        audioPlayer.playbackRate = val;
+      }
+    });
+
+    pitchSlider.addEventListener('input', () => {
+      pitchValue.textContent = parseFloat(pitchSlider.value).toFixed(1);
+    });
+
+    volumeSlider.addEventListener('input', () => {
+      const val = parseFloat(volumeSlider.value);
+      volumeValue.textContent = `${Math.round(val * 100)}%`;
+      if (!usingFallback && audioPlayer.src) {
+        audioPlayer.volume = val;
+      }
+    });
+
+    resetSlidersBtn.addEventListener('click', () => {
+      rateSlider.value = 1;
+      pitchSlider.value = 1;
+      volumeSlider.value = 1;
+      rateValue.textContent = '1.0x';
+      pitchValue.textContent = '1.0';
+      volumeValue.textContent = '100%';
+      if (!usingFallback && audioPlayer.src) {
+        audioPlayer.playbackRate = 1;
+        audioPlayer.volume = 1;
+      }
+      showToast('Audio settings reset');
+    });
+
+    playBtn.addEventListener('click', speakText);
+
+    pauseBtn.addEventListener('click', () => {
+      if (!isSpeaking) return;
+      if (usingFallback) {
+        if (isPaused) {
+          synth.resume();
+          setSpeakingState('speaking');
+        } else {
+          synth.pause();
+          setSpeakingState('paused');
+        }
+      } else {
+        if (audioPlayer.paused) {
+          audioPlayer.play();
+          setSpeakingState('speaking');
+        } else {
+          audioPlayer.pause();
+          setSpeakingState('paused');
+        }
+      }
+    });
+
+    stopBtn.addEventListener('click', stopAllAudio);
+
+    // Keyboard shortcut: Ctrl+Enter / Cmd+Enter to generate & play
+    textInput.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        speakText();
+      }
+    });
+
+    // Initialize fallback voices
+    if (isSpeechSupported) {
+      populateVoices();
+      if (speechSynthesis.onvoiceschanged !== undefined) {
+        speechSynthesis.onvoiceschanged = populateVoices;
+      }
+    }
+
+    // Load initial English sample
+    textInput.value = SAMPLES.en;
+    updateCounters();
+
+    // Stop speech when leaving page
+    window.addEventListener('beforeunload', () => {
+      if (isSpeechSupported) synth.cancel();
+      if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
+    });
+  </script>
+</body>
+</html>
