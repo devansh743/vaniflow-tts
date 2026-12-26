@@ -178,7 +178,7 @@
       <div class="border-b border-slate-100 px-4 sm:px-7 pt-3 sm:pt-4 pb-3 bg-slate-50/50">
         <div class="flex items-center justify-between mb-3">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Language Mode</span>
-          <span class="text-xs text-slate-400">Select to filter voices</span>
+          <span class="text-xs text-slate-400">Choose your speech language</span>
         </div>
         <div class="grid grid-cols-1 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pb-1" role="group" aria-label="Language modes">
           <button type="button" data-mode="en" aria-pressed="true" class="mode-tab min-h-[44px] sm:min-h-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition-all bg-brand-600 text-white shadow-sm">
@@ -244,21 +244,13 @@
           <!-- On-device TTS Voice Selector -->
           <div>
             <div class="flex items-center justify-between mb-2">
-              <label for="local-voice-select" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Local Voice (Mithi)</label>
+              <label for="local-voice-select" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Local Voice</label>
               <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">MP3 · No Gemini</span>
             </div>
             <div class="relative">
               <select id="local-voice-select" class="w-full min-h-[48px] appearance-none bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-2xl px-4 py-3 pr-10 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all">
-                <option value="ahana">Ahana (Female)</option>
-                <option value="vaidehi">Vaidehi (Female)</option>
-                <option value="charvi">Charvi (Female)</option>
-                <option value="jahnavi">Jahnavi (Female)</option>
-                <option value="malini">Malini (Female)</option>
-                <option value="satvik">Satvik (Male)</option>
-                <option value="anirban">Anirban (Male)</option>
-                <option value="nakul">Nakul (Male)</option>
-                <option value="vasant">Vasant (Male)</option>
-                <option value="siddhant">Siddhant (Male)</option>
+                <option value="ahana">Female</option>
+                <option value="satvik">Male</option>
               </select>
               <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-400">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -542,8 +534,8 @@
 
     <!-- Footer Note -->
     <footer class="mt-8 text-center text-xs text-slate-400 space-y-2">
-      <p>Generate downloadable <code>.mp3</code> files with Gemini or the local Mithi model. Local speech is generated in your browser after the model/runtime files are downloaded; browser voice preview is playback-only.</p>
-      <p>Local TTS uses Mithi v1 Edge (Apache-2.0) and includes an eSpeak NG runtime (GPL-3.0). Read the <a href="./THIRD_PARTY_NOTICES.md" class="underline underline-offset-2 hover:text-slate-600">third-party notices</a> and <a href="./LICENSE" class="underline underline-offset-2 hover:text-slate-600">project license</a>.</p>
+      <p>Generate downloadable <code>.mp3</code> files with Gemini or the local voice model. Local speech is generated in your browser after the model/runtime files are downloaded; browser voice preview is playback-only.</p>
+      <p>Local TTS includes open-source runtime components. Read the <a href="./THIRD_PARTY_NOTICES.md" class="underline underline-offset-2 hover:text-slate-600">third-party notices</a> and <a href="./LICENSE" class="underline underline-offset-2 hover:text-slate-600">project license</a>.</p>
       <p class="text-slate-500">
         Designed &amp; developed by
         <a href="#" class="font-semibold text-slate-700 hover:text-brand-600 transition-colors">Devansh Soni</a>
@@ -997,7 +989,7 @@
       audioPlayer.src = currentAudioUrl;
       audioPlayer.playbackRate = parseFloat(rateSlider.value);
       audioPlayer.volume = parseFloat(volumeSlider.value);
-      audioMeta.textContent = `Mithi v1 Edge · ${MODE_CONFIG[currentMode].label} · 24 kHz`;
+      audioMeta.textContent = `Local voice · ${MODE_CONFIG[currentMode].label} · 24 kHz`;
       audioPlayerContainer.classList.remove('hidden');
       downloadBtn.disabled = false;
       setSpeakingState('ready');
