@@ -1,61 +1,69 @@
 # VaniFlow
 
-VaniFlow is a lightweight, browser-based text-to-speech studio. Generate spoken audio with Google Gemini TTS, preview it in the browser, and download it as an MP3. If Gemini TTS is unavailable, VaniFlow can preview speech with your browser's built-in Web Speech API.
+VaniFlow is a responsive text-to-speech studio for English, Hindi, Gujarati, and mixed-language text. Generate speech with Google Gemini TTS, preview it in the browser, and download generated audio as an MP3.
 
 ## Features
 
-- **Five language modes:** English, Hindi, Gujarati, Hindi + English, and Gujarati + English.
-- **Gemini-generated audio:** Choose from seven Gemini voices and five delivery styles.
-- **Playback controls:** Play, pause, resume, stop, and adjust playback speed and volume.
-- **MP3 export:** Convert generated audio to MP3 in the browser.
-- **Browser speech fallback:** Use an installed device voice for speech preview when Gemini is unavailable.
-- **Convenience tools:** Load language-specific sample text, copy or clear text, and track character and word counts.
-- **Responsive interface:** Works on desktop and mobile screen sizes.
+- Five language modes: English, Hindi, Gujarati, Hindi + English, and Gujarati + English.
+- Seven Gemini voices and five speaking styles.
+- Browser speech preview as a fallback when Gemini TTS is unavailable.
+- MP3 export with client-side `lamejs` encoding.
+- Playback controls for speed, volume, pause, resume, and stop.
+- Language samples, copy/clear controls, and character/word counts.
+- Responsive layouts, keyboard focus indicators, larger touch controls, and reduced-motion support.
+- Server-side API key handling: the browser never receives the Gemini API key.
 
-## Getting started
+## Requirements
 
-### Requirements
+- Node.js 20.6 or newer.
+- A Gemini API key configured on the server.
+- Internet access for the Gemini API and CDN-hosted fonts, Tailwind CSS, and `lamejs`.
 
-- A modern browser with JavaScript enabled.
-- A Gemini API key to generate audio with Gemini TTS.
-- An internet connection for Gemini TTS and the page's CDN-hosted libraries, styles, and fonts.
+## Run locally
 
-### Run locally
+Clone the repository and create a local environment file:
 
-Clone the repository:
-
-```bash
+```powershell
 git clone https://github.com/devansh743/vaniflow-tts.git
 cd vaniflow-tts
+Copy-Item .env.example .env
 ```
 
-Serve the project directory with Python:
+Open `.env` in a text editor and set `GEMINI_API_KEY` to a newly created key. The `.env` file is ignored by Git. Never commit it or put a key into `vaniflow_main.html`.
 
-```bash
-python -m http.server 8000
+Start the app:
+
+```powershell
+node --env-file=.env server.js
 ```
 
-Open [http://localhost:8000/vaniflow_main.html](http://localhost:8000/vaniflow_main.html) in your browser. You can also open `vaniflow_main.html` directly, though using a local web server is recommended.
+Open [http://localhost:3000](http://localhost:3000).
 
-### Configure Gemini TTS
+## Configure a public deployment
 
-1. Get a Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey).
-2. In VaniFlow, expand **Gemini API Key**.
-3. Paste your key and select **Save Key**.
-4. Enter text, choose a language mode, voice, and style, then select **Generate & Play**.
-5. Select **Download MP3** to save generated audio.
+Deploy this project to a host that runs a persistent Node.js server. Set `GEMINI_API_KEY` in the host's private environment-variable settings; do not put it in GitHub source, frontend code, or a GitHub Pages static site. Configure `PORT` if required by the host.
 
-The key is saved in your browser's local storage for the current site. Clear the key from the same field by saving it empty. Do not put an API key in the source code or commit it to a repository. A key used in a browser is accessible to that browser and is sent to Google's Gemini API; for a production deployment, use an appropriately restricted key and review Google's API key security guidance.
+VaniFlow proxies generation through its same-origin `/api/generate` endpoint. The server validates voice, style, and text length, limits each client address to five requests per 15 minutes, and enforces a shared daily request cap (`MAX_DAILY_REQUESTS`, default `100`). These in-memory limits are intended as an additional safeguard for a single server process; they reset when the process restarts and do not coordinate across multiple instances. Behind a reverse proxy, multiple visitors may share the same address limit; add platform-level, client-aware rate limiting before production. Also set an appropriate usage quota and restrictions for the Gemini key in Google Cloud/AI Studio.
 
-## How it works
+The app does not expose the server key to visitors, but its public generation endpoint still uses your Gemini quota within the configured limits. Do not deploy it with a valuable unrestricted key or rely on application limits alone.
 
-VaniFlow is a static HTML, CSS, and JavaScript application; it has no build step or package installation. Gemini TTS generates audio through Google's Generative Language API. The returned PCM audio is played in the browser and encoded as MP3 client-side with `lamejs`.
+## Usage
 
-If Gemini audio generation fails, VaniFlow falls back to the browser's Web Speech API for speech preview. Browser fallback depends on the voices installed on the device and does not provide the Gemini MP3 download. Speed and volume apply to generated-audio playback; pitch is used by the browser speech fallback.
+1. Choose a language mode.
+2. Enter up to 4,000 characters, or load a sample.
+3. Select a Gemini voice and delivery style.
+4. Choose **Generate & Play**.
+5. Download the generated MP3 or adjust playback settings.
+
+If Gemini TTS is unavailable, the browser's Web Speech API can provide a speech preview. Browser fallback depends on voices installed on the device and does not provide an MP3 download. Speed and volume apply to generated-audio playback; pitch is used by browser speech fallback.
+
+## Implementation
+
+The frontend is a single HTML page with inline CSS and JavaScript. `server.js` serves the page and proxies validated TTS requests to Google's Generative Language API using the server-only environment variable. The Gemini response contains PCM audio, which is played in the browser and encoded to MP3 using `lamejs`.
 
 ## Third-party services and libraries
 
-- [Google Gemini API](https://ai.google.dev/gemini-api/docs) for AI-generated speech.
+- [Google Gemini API](https://ai.google.dev/gemini-api/docs) for generated speech.
 - [Tailwind CSS Play CDN](https://tailwindcss.com/docs/installation/play-cdn) for styling.
 - [Google Fonts](https://fonts.google.com/) for typography.
 - [lamejs](https://github.com/zhuker/lamejs) for client-side MP3 encoding.
@@ -65,7 +73,9 @@ If Gemini audio generation fails, VaniFlow falls back to the browser's Web Speec
 
 ```text
 .
+├── .env.example
 ├── README.md
+├── server.js
 └── vaniflow_main.html
 ```
 
