@@ -558,7 +558,8 @@
   <script>
     // Ensure Web Speech API is supported for fallback
     const isSpeechSupported = 'speechSynthesis' in window;
-    const isLocalTtsSupported = typeof Worker === 'function' && typeof WebAssembly === 'object';
+    const isServedOverHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+    const isLocalTtsSupported = isServedOverHttp && typeof Worker === 'function' && typeof WebAssembly === 'object';
     const synth = window.speechSynthesis;
     const LOCAL_MODEL_BASE = 'https://huggingface.co/Oomni/mithi-v1-edge/resolve/7daa03162a35644293950c8db367d9690e9552ee/';
 
@@ -623,6 +624,7 @@
     const audioPlayer = document.getElementById('audio-player');
     const audioMeta = document.getElementById('audio-meta');
     const downloadBtn = document.getElementById('download-btn');
+    const downloadHelp = document.getElementById('download-help');
     const localModelStatus = document.getElementById('local-model-status');
     const localModelProgressContainer = document.getElementById('local-model-progress-container');
     const localModelProgressBar = document.getElementById('local-model-progress-bar');
@@ -649,8 +651,15 @@
     const pauseLabel = document.getElementById('pause-label');
     const stopBtn = document.getElementById('stop-btn');
     browserPlayBtn.disabled = !isSpeechSupported;
+    playBtn.disabled = !isServedOverHttp;
     localGenerateBtn.disabled = !isLocalTtsSupported;
-    if (!isLocalTtsSupported) {
+    if (!isServedOverHttp) {
+      const serverInstructions = 'This page was opened as a local file. Run "node server.js" in the project folder, then open http://localhost:3000 to generate MP3s.';
+      localModelStatus.textContent = `${serverInstructions} Browsers block local model workers on file:// pages.`;
+      downloadHelp.textContent = `${serverInstructions} Browser speech preview cannot be downloaded as an MP3.`;
+      playBtn.title = serverInstructions;
+      localGenerateBtn.title = serverInstructions;
+    } else if (!isLocalTtsSupported) {
       localModelStatus.textContent = 'Local TTS requires a browser with WebAssembly and module worker support.';
     }
 
@@ -776,7 +785,7 @@
         pauseBtn.disabled = true;
         stopBtn.disabled = true;
       } else if (state === 'speaking') {
-        playBtn.disabled = false;
+        playBtn.disabled = !isServedOverHttp;
         browserPlayBtn.disabled = !isSpeechSupported;
         localGenerateBtn.disabled = !isLocalTtsSupported;
         playSpinner.classList.add('hidden');
@@ -799,7 +808,7 @@
         pauseLabel.textContent = 'Pause';
         pauseIcon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>';
       } else if (state === 'paused') {
-        playBtn.disabled = false;
+        playBtn.disabled = !isServedOverHttp;
         browserPlayBtn.disabled = !isSpeechSupported;
         localGenerateBtn.disabled = !isLocalTtsSupported;
         playSpinner.classList.add('hidden');
@@ -822,7 +831,7 @@
         pauseLabel.textContent = 'Resume';
         pauseIcon.innerHTML = '<path d="M8 5v14l11-7z"></path>';
       } else {
-        playBtn.disabled = false;
+        playBtn.disabled = !isServedOverHttp;
         browserPlayBtn.disabled = !isSpeechSupported;
         localGenerateBtn.disabled = !isLocalTtsSupported;
         playSpinner.classList.add('hidden');
@@ -910,7 +919,7 @@
         mp3Data.push(mp3End);
       }
 
-      return new Blob(mp3Data, { type: 'audio/mp3' });
+      return new Blob(mp3Data, { type: 'audio/mpeg' });
     }
 
     // Stop all active audio sources (Gemini audio element or browser speech)
@@ -922,6 +931,7 @@
         localTtsPiece = -1;
       }
       if (isSpeechSupported) synth.cancel();
+      usingFallback = false;
       audioPlayer.pause();
       audioPlayer.currentTime = 0;
       setSpeakingState('ready');
@@ -1082,7 +1092,9 @@
         return;
       }
       if (!isLocalTtsSupported) {
-        showToast('Local TTS requires WebAssembly and module worker support.');
+        showToast(isServedOverHttp
+          ? 'Local TTS requires WebAssembly and module worker support.'
+          : 'Open VaniFlow at http://localhost:3000 to generate a downloadable MP3.');
         return;
       }
 
@@ -1152,7 +1164,7 @@
         setSpeakingState('ready');
       };
 
-      showToast(`${reason} Using browser speech preview.`);
+      showToast(`${reason} Using browser speech preview; it cannot be downloaded as an MP3.`);
       synth.speak(utterance);
     }
 
@@ -1167,6 +1179,10 @@
       if (text.length > 4000) {
         showToast('Text must be 4,000 characters or fewer.');
         textInput.focus();
+        return;
+      }
+      if (!isServedOverHttp) {
+        showToast('Run "node server.js" in the project folder and open http://localhost:3000 to generate audio.');
         return;
       }
 
@@ -1292,19 +1308,36 @@
       showToast(`Loaded ${MODE_CONFIG[currentMode].label} sample`);
     });
 
-    copyBtn.addEventListener('click', () => {
-      if (!textInput.value.trim()) {
+    copyBtn.addEventListener('click', async () => {
+      const text = textInput.value;
+      if (!text.trim()) {
         showToast('Nothing to copy');
         return;
       }
-      textInput.select();
       try {
-        document.execCommand('copy');
+        let copied = false;
+        if (window.isSecureContext && navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+          } catch {
+            copied = false;
+          }
+        }
+        if (!copied) {
+          textInput.select();
+          copied = document.execCommand('copy');
+        }
+        if (!copied) {
+          throw new Error('Clipboard copy was rejected.');
+        }
         showToast('Text copied to clipboard');
       } catch (err) {
-        showToast('Could not copy text');
+        showToast('Could not copy text. Select it and copy manually.');
+      } finally {
+        const selection = window.getSelection();
+        if (selection) selection.removeAllRanges();
       }
-      window.getSelection().removeAllRanges();
     });
 
     clearBtn.addEventListener('click', () => {
@@ -1340,19 +1373,25 @@
         return;
       }
 
+      let mp3Url = null;
       try {
         const mp3Blob = pcmToMp3(currentPcm16, currentSampleRate, 128);
-        const mp3Url = URL.createObjectURL(mp3Blob);
+        if (!mp3Blob.size) {
+          throw new Error('MP3 encoding returned an empty file.');
+        }
+        mp3Url = URL.createObjectURL(mp3Blob);
         const a = document.createElement('a');
         a.href = mp3Url;
         a.download = `vaniflow-${currentMode}.mp3`;
+        a.style.display = 'none';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        URL.revokeObjectURL(mp3Url);
-        showToast(`Downloaded vaniflow-${currentMode}.mp3`);
+        window.setTimeout(() => URL.revokeObjectURL(mp3Url), 1000);
+        showToast(`MP3 download started: vaniflow-${currentMode}.mp3`);
       } catch (err) {
-        showToast('Failed to encode MP3.');
+        if (mp3Url) URL.revokeObjectURL(mp3Url);
+        showToast('MP3 download failed. Please try again.');
       }
     });
 

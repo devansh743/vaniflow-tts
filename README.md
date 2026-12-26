@@ -39,6 +39,8 @@ node server.js
 
 Open [http://localhost:3000](http://localhost:3000).
 
+Do not open `vaniflow_main.html` directly from File Explorer. Browsers block the local model worker and server API on `file://` pages, so MP3 generation and download are unavailable there.
+
 Local TTS does not need a Gemini key. To enable Gemini generation too, create `.env` from `.env.example`, set `GEMINI_API_KEY` there, and run `node --env-file=.env server.js`. The `.env` file is ignored by Git. Never commit it or put a key into `vaniflow_main.html`.
 
 ## Deploy to Netlify
