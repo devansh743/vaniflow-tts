@@ -1,43 +1,45 @@
 # VaniFlow
 
-VaniFlow is a responsive text-to-speech studio for English, Hindi, Gujarati, and mixed-language text. Generate speech with Google Gemini TTS, preview it in the browser, and download generated audio as an MP3.
+VaniFlow is a responsive text-to-speech studio for English, Hindi, Gujarati, and mixed-language text. Generate speech with Google Gemini TTS or a local browser model, preview it in the browser, and download generated audio as an MP3.
 
 ## Features
 
 - Five language modes: English, Hindi, Gujarati, Hindi + English, and Gujarati + English.
 - Seven Gemini voices and five speaking styles.
-- Browser speech preview as a fallback when Gemini TTS is unavailable.
-- MP3 export with client-side `lamejs` encoding.
+- Local on-device speech generation for English, Hindi, Gujarati, and their mixed modes, with no Gemini request.
+- Browser speech preview as a fallback or quick playback option.
+- MP3 export for Gemini and local-model audio with client-side `lamejs` encoding.
 - Playback controls plus a collapsible Audio controls drawer for speed, pitch, and volume.
 - Language samples, copy/clear controls, and character/word counts.
 - Responsive layouts, keyboard focus indicators, larger touch controls, and reduced-motion support.
-- Server-side API key handling: the browser never receives the Gemini API key.
+- Server-side Gemini API key handling: the browser never receives the Gemini API key.
+- Local model text is processed in the browser and is not sent to VaniFlow's server.
 
 ## Requirements
 
 - Node.js 20.6 or newer.
-- A Gemini API key configured on the server.
-- Internet access for the Gemini API and CDN-hosted fonts, Tailwind CSS, and `lamejs`.
+- A Gemini API key configured on the server only if Gemini generation is needed.
+- Internet access on first local-model use to download the Mithi model and runtime files; the browser caches them for later use.
+- Internet access for CDN-hosted fonts, Tailwind CSS, and `lamejs`.
 
 ## Run locally
 
-Clone the repository and create a local environment file:
+Clone the repository:
 
 ```powershell
 git clone https://github.com/devansh743/vaniflow-tts.git
 cd vaniflow-tts
-Copy-Item .env.example .env
 ```
 
-Open `.env` in a text editor and set `GEMINI_API_KEY` to a newly created key. The `.env` file is ignored by Git. Never commit it or put a key into `vaniflow_main.html`.
-
-Start the app:
+Start VaniFlow:
 
 ```powershell
-node --env-file=.env server.js
+node server.js
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
+
+Local TTS does not need a Gemini key. To enable Gemini generation too, create `.env` from `.env.example`, set `GEMINI_API_KEY` there, and run `node --env-file=.env server.js`. The `.env` file is ignored by Git. Never commit it or put a key into `vaniflow_main.html`.
 
 ## Deploy to Netlify
 
@@ -45,7 +47,7 @@ The repository includes Netlify configuration, a build script that publishes the
 
 1. In Netlify, open the existing site and choose **Site configuration → Build & deploy → Continuous deployment → Link repository**.
 2. Select the GitHub repository `devansh743/vaniflow-tts` and the `main` branch. Netlify reads build and function settings from `netlify.toml`.
-3. In the site's environment-variable settings, add `GEMINI_API_KEY` and make it available to **Functions**. Use a newly rotated key; do not put it in `netlify.toml`, GitHub, or this chat.
+3. To enable Gemini generation, add `GEMINI_API_KEY` in the site's private environment-variable settings, scoped to **Functions**. This is optional; local MP3 generation does not need it.
 4. Save the variable and trigger a new deploy so the function receives it.
 
 The function validates text, voice, and style, limits each client IP to five requests per 15 minutes, and applies a daily cap (`MAX_DAILY_REQUESTS`, default `100`). These counters are in memory on a function instance; serverless cold starts and scaling can reset or multiply those limits. Set a hard usage quota and restrict the Gemini key in Google AI Studio. Treat the application limits as an extra guard, not a billing limit.
@@ -54,21 +56,22 @@ The Gemini key stays server-side, but the public endpoint still spends its quota
 
 ## Run on a Node.js server
 
-For a non-Netlify host, run `server.js` and set `GEMINI_API_KEY` in the host's private environment-variable settings. Configure `PORT` if required. The Node server applies the same per-client request limit and daily cap; those in-memory limits reset on restart and do not coordinate across instances.
+For a non-Netlify host, run `server.js`. Set `GEMINI_API_KEY` in the host's private environment-variable settings only if Gemini generation is needed. Configure `PORT` if required. The Node server applies the same per-client request limit and daily cap; those in-memory limits reset on restart and do not coordinate across instances.
 
 ## Usage
 
 1. Choose a language mode.
 2. Enter up to 4,000 characters, or load a sample.
 3. Select a Gemini voice and delivery style.
-4. Choose **Generate & Play**.
-5. Download the generated MP3 or adjust playback settings.
+4. Choose **Generate MP3 locally** for on-device speech without a Gemini request, or **Generate & Play** to use Gemini.
+5. On first local generation, allow time for the model and runtime files (tens of megabytes) to download. The browser caches them for later use.
+6. Download the MP3 or play it in the built-in player. **Speak without Gemini** uses a browser-installed voice for a quick preview only.
 
-If Gemini TTS is unavailable, the browser's Web Speech API can provide a speech preview. Browser fallback depends on voices installed on the device and does not provide an MP3 download. Speed and volume apply to generated-audio playback; pitch is used by browser speech fallback.
+Local TTS uses Mithi v1 Edge in the browser; entered text stays on your device. It supports English, Hindi, Gujarati, and the corresponding mixed modes. Browser Web Speech previews depend on voices installed on the device and cannot be exported as MP3. Speed and pitch are passed to local synthesis; speed and volume also apply to playback.
 
 ## Implementation
 
-The frontend is a single HTML page with inline CSS and JavaScript. `lib/gemini-tts.cjs` validates requests and calls Google's Generative Language API with the server-only environment variable. `server.js` provides a local/Node server; `netlify/functions/generate.mjs` provides the Netlify endpoint. The Gemini response contains PCM audio, which is played in the browser and encoded to MP3 using `lamejs`.
+The frontend is a single HTML page with inline CSS and JavaScript. `local-tts/` contains the pinned Mithi browser runtime; model weights are fetched on first use and inference runs in a Web Worker on the client. `lib/gemini-tts.cjs` validates requests and calls Google's Generative Language API with the server-only environment variable. `server.js` serves the page and local runtime; `netlify/functions/generate.mjs` provides the optional Gemini endpoint. Gemini and local-model PCM are encoded to MP3 in the browser using `lamejs`.
 
 Run the Netlify function checks with:
 
@@ -83,6 +86,10 @@ node --test test/netlify-function.test.mjs
 - [Google Fonts](https://fonts.google.com/) for typography.
 - [lamejs](https://github.com/zhuker/lamejs) for client-side MP3 encoding.
 - The browser's Web Speech API for fallback speech preview.
+- [Mithi v1 Edge](https://huggingface.co/Oomni/mithi-v1-edge) and its browser runtime for local TTS.
+- eSpeak NG (GPL-3.0), ONNX Runtime Web (MIT), and Pyodide (MPL-2.0) for browser model execution. See [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+
+VaniFlow is distributed under GPL-3.0-or-later to remain compatible with the bundled eSpeak NG runtime. See [LICENSE](./LICENSE).
 
 ## Project structure
 
@@ -92,11 +99,17 @@ node --test test/netlify-function.test.mjs
 ├── .nvmrc
 ├── lib/
 │   └── gemini-tts.cjs
+├── local-tts/
+│   ├── worker.mjs
+│   ├── engine.mjs
+│   └── vendor/
 ├── netlify/
 │   └── functions/
 │       └── generate.mjs
 ├── netlify.toml
+├── LICENSE
 ├── README.md
+├── THIRD_PARTY_NOTICES.md
 ├── scripts/
 │   └── build.mjs
 ├── server.js

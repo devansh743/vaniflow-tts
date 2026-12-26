@@ -9,6 +9,19 @@ const RATE_WINDOW_MS = 15 * 60 * 1000;
 const MAX_REQUESTS_PER_WINDOW = 5;
 const DAILY_REQUEST_LIMIT = Number.parseInt(process.env.MAX_DAILY_REQUESTS || '100', 10);
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
+const LOCAL_TTS_DIRECTORY = path.resolve(__dirname, 'local-tts');
+const STATIC_CONTENT_TYPES = {
+  '.data': 'application/octet-stream',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.zip': 'application/zip'
+};
+const PUBLIC_DOCUMENTS = {
+  '/LICENSE': { fileName: 'LICENSE', contentType: 'text/plain; charset=utf-8' },
+  '/THIRD_PARTY_NOTICES.md': { fileName: 'THIRD_PARTY_NOTICES.md', contentType: 'text/markdown; charset=utf-8' }
+};
 const clientWindows = new Map();
 let dailyRequestDate = new Date().toISOString().slice(0, 10);
 let dailyRequestCount = 0;
@@ -142,6 +155,58 @@ async function servePage(response) {
   }
 }
 
+async function servePublicDocument(document, response) {
+  try {
+    const contents = await fs.readFile(path.join(__dirname, document.fileName));
+    response.writeHead(200, {
+      'Content-Type': document.contentType,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer'
+    });
+    response.end(contents);
+  } catch (error) {
+    console.error(`Could not read ${document.fileName}:`, error.code || 'Error');
+    sendJson(response, 500, { error: 'The requested document could not be loaded.' });
+  }
+}
+
+async function serveLocalTtsAsset(requestUrl, response) {
+  let relativePath;
+  try {
+    relativePath = decodeURIComponent(requestUrl.pathname.slice('/local-tts/'.length));
+  } catch {
+    sendJson(response, 400, { error: 'Invalid local TTS asset path.' });
+    return;
+  }
+
+  const assetPath = path.resolve(LOCAL_TTS_DIRECTORY, relativePath);
+  const resolvedRelativePath = path.relative(LOCAL_TTS_DIRECTORY, assetPath);
+  if (!relativePath || resolvedRelativePath === '..' ||
+      resolvedRelativePath.startsWith(`..${path.sep}`) || path.isAbsolute(resolvedRelativePath)) {
+    sendJson(response, 404, { error: 'Not found.' });
+    return;
+  }
+
+  try {
+    const asset = await fs.readFile(assetPath);
+    response.writeHead(200, {
+      'Content-Type': STATIC_CONTENT_TYPES[path.extname(assetPath).toLowerCase()] || 'application/octet-stream',
+      'Cache-Control': 'public, max-age=3600',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer'
+    });
+    response.end(asset);
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'EISDIR') {
+      sendJson(response, 404, { error: 'Not found.' });
+      return;
+    }
+    console.error('Could not read local TTS asset:', error.code || 'Error');
+    sendJson(response, 500, { error: 'The local TTS asset could not be loaded.' });
+  }
+}
+
 const server = http.createServer(async (request, response) => {
   let requestUrl;
   try {
@@ -164,6 +229,16 @@ const server = http.createServer(async (request, response) => {
         error: error.status ? error.message : 'The generation request could not be processed.'
       });
     }
+    return;
+  }
+
+  if (request.method === 'GET' && requestUrl.pathname.startsWith('/local-tts/')) {
+    await serveLocalTtsAsset(requestUrl, response);
+    return;
+  }
+
+  if (request.method === 'GET' && PUBLIC_DOCUMENTS[requestUrl.pathname]) {
+    await servePublicDocument(PUBLIC_DOCUMENTS[requestUrl.pathname], response);
     return;
   }
 

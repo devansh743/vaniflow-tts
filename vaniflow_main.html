@@ -216,7 +216,7 @@
 
       <!-- 2. Voice Selector & Notice -->
       <div class="px-4 sm:px-7 pt-3 sm:pt-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
           <!-- Gemini AI Voice Selector -->
           <div>
             <div class="flex items-center justify-between mb-2">
@@ -239,6 +239,41 @@
                 </svg>
               </div>
             </div>
+          </div>
+
+          <!-- On-device TTS Voice Selector -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label for="local-voice-select" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Local Voice (Mithi)</label>
+              <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">MP3 · No Gemini</span>
+            </div>
+            <div class="relative">
+              <select id="local-voice-select" class="w-full min-h-[48px] appearance-none bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-2xl px-4 py-3 pr-10 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all">
+                <option value="ahana">Ahana (Female)</option>
+                <option value="vaidehi">Vaidehi (Female)</option>
+                <option value="charvi">Charvi (Female)</option>
+                <option value="jahnavi">Jahnavi (Female)</option>
+                <option value="malini">Malini (Female)</option>
+                <option value="satvik">Satvik (Male)</option>
+                <option value="anirban">Anirban (Male)</option>
+                <option value="nakul">Nakul (Male)</option>
+                <option value="vasant">Vasant (Male)</option>
+                <option value="siddhant">Siddhant (Male)</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+              </div>
+            </div>
+            <div id="local-model-progress-container" class="hidden mt-2" aria-live="polite">
+              <div class="h-1.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Local voice model download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="local-model-progress-bar" class="h-full w-0 rounded-full bg-emerald-500 transition-all"></div>
+              </div>
+            </div>
+            <p id="local-model-status" role="status" aria-live="polite" class="mt-2 text-[11px] leading-relaxed text-slate-500">
+              First use downloads the model and runtime. Speech is generated on this device; your text is not sent to a server.
+            </p>
           </div>
 
           <!-- Speaking Style / Tone -->
@@ -270,7 +305,7 @@
             <svg class="w-3.5 h-3.5 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
             </svg>
-            Browser fallback voice settings (used if offline)
+            Device voice settings (used for local preview and fallback)
           </summary>
           <div class="mt-2.5 p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
@@ -347,7 +382,7 @@
             <span>•</span>
             <span id="word-count">0 words</span>
           </div>
-          <span class="text-[11px]">Powered by Gemini TTS with browser Web Speech fallback</span>
+          <span class="text-[11px]">Gemini generation · local on-device MP3 · browser speech preview</span>
         </div>
       </div>
 
@@ -454,6 +489,26 @@
             <span id="play-label">Generate &amp; Play</span>
           </button>
 
+          <!-- Generate an MP3 with the local model -->
+          <button type="button" id="local-generate-btn" disabled aria-describedby="local-model-status" class="col-span-2 sm:col-span-1 min-h-[48px] sm:flex-none inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold text-sm shadow-sm shadow-emerald-500/20 transition-all disabled:opacity-40 disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed">
+            <svg id="local-spinner" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <svg id="local-icon" class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3a1 1 0 011 1v10.586l3.293-3.293a1 1 0 111.414 1.414l-5 5a1 1 0 01-1.414 0l-5-5a1 1 0 111.414-1.414L11 14.586V4a1 1 0 011-1zM5 19a1 1 0 011-1h12a1 1 0 110 2H6a1 1 0 01-1-1z"></path>
+            </svg>
+            <span id="local-generate-label">Generate MP3 locally</span>
+          </button>
+
+          <!-- Local browser speech preview -->
+          <button type="button" id="browser-play-btn" aria-describedby="download-help" class="col-span-2 sm:col-span-1 min-h-[48px] sm:flex-none inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-3 rounded-2xl bg-white border border-slate-200 hover:bg-slate-50 active:scale-[0.98] text-slate-700 font-semibold text-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed" title="Use your device's speech voice without calling Gemini">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5L6 9H3v6h3l5 4V5zm4.54 3.46a5 5 0 010 7.07m2.83-9.9a9 9 0 010 12.73"></path>
+            </svg>
+            <span>Speak without Gemini</span>
+          </button>
+
           <!-- Download MP3 Button -->
           <button type="button" id="download-btn" disabled class="min-h-[48px] sm:flex-none inline-flex items-center justify-center gap-2 px-3 sm:px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold text-sm shadow-sm shadow-emerald-500/20 transition-all disabled:opacity-40 disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -478,13 +533,17 @@
             <span class="hidden sm:inline">Stop</span>
           </button>
         </div>
+        <p id="download-help" class="w-full sm:basis-full text-xs leading-relaxed text-slate-500">
+          MP3 export works for Gemini or local-model audio. The local model runs in your browser and downloads its files on first use; browser speech preview alone cannot be exported.
+        </p>
 
       </div>
     </div>
 
     <!-- Footer Note -->
     <footer class="mt-8 text-center text-xs text-slate-400 space-y-2">
-      <p>Audio is generated via Gemini TTS and exported as downloadable <code>.mp3</code> files. If offline or unavailable, VaniFlow automatically falls back to your browser's built-in speech preview.</p>
+      <p>Generate downloadable <code>.mp3</code> files with Gemini or the local Mithi model. Local speech is generated in your browser after the model/runtime files are downloaded; browser voice preview is playback-only.</p>
+      <p>Local TTS uses Mithi v1 Edge (Apache-2.0) and includes an eSpeak NG runtime (GPL-3.0). Read the <a href="./THIRD_PARTY_NOTICES.md" class="underline underline-offset-2 hover:text-slate-600">third-party notices</a> and <a href="./LICENSE" class="underline underline-offset-2 hover:text-slate-600">project license</a>.</p>
       <p class="text-slate-500">
         Designed &amp; developed by
         <a href="#" class="font-semibold text-slate-700 hover:text-brand-600 transition-colors">Devansh Soni</a>
@@ -499,7 +558,9 @@
   <script>
     // Ensure Web Speech API is supported for fallback
     const isSpeechSupported = 'speechSynthesis' in window;
+    const isLocalTtsSupported = typeof Worker === 'function' && typeof WebAssembly === 'object';
     const synth = window.speechSynthesis;
+    const LOCAL_MODEL_BASE = 'https://huggingface.co/Oomni/mithi-v1-edge/resolve/7daa03162a35644293950c8db367d9690e9552ee/';
 
     // Sample text presets for each language mode
     const SAMPLES = {
@@ -529,6 +590,12 @@
     let currentPcm16 = null;
     let currentSampleRate = 24000;
     let usingFallback = false;
+    let localTtsWorker = null;
+    let localTtsReady = false;
+    let localTtsPending = null;
+    let localTtsRequestId = 0;
+    let localTtsChunks = [];
+    let localTtsPiece = -1;
 
     // DOM elements
     const modeTabs = document.querySelectorAll('.mode-tab');
@@ -538,6 +605,7 @@
     const baseEnBtn = document.getElementById('base-en-btn');
 
     const geminiVoiceSelect = document.getElementById('gemini-voice-select');
+    const localVoiceSelect = document.getElementById('local-voice-select');
     const styleSelect = document.getElementById('style-select');
     const voiceSelect = document.getElementById('voice-select');
     const showAllVoicesCheckbox = document.getElementById('show-all-voices');
@@ -555,6 +623,9 @@
     const audioPlayer = document.getElementById('audio-player');
     const audioMeta = document.getElementById('audio-meta');
     const downloadBtn = document.getElementById('download-btn');
+    const localModelStatus = document.getElementById('local-model-status');
+    const localModelProgressContainer = document.getElementById('local-model-progress-container');
+    const localModelProgressBar = document.getElementById('local-model-progress-bar');
 
     const rateSlider = document.getElementById('rate-slider');
     const pitchSlider = document.getElementById('pitch-slider');
@@ -565,6 +636,11 @@
     const resetSlidersBtn = document.getElementById('reset-sliders-btn');
 
     const playBtn = document.getElementById('play-btn');
+    const browserPlayBtn = document.getElementById('browser-play-btn');
+    const localGenerateBtn = document.getElementById('local-generate-btn');
+    const localSpinner = document.getElementById('local-spinner');
+    const localIcon = document.getElementById('local-icon');
+    const localGenerateLabel = document.getElementById('local-generate-label');
     const playSpinner = document.getElementById('play-spinner');
     const playIcon = document.getElementById('play-icon');
     const playLabel = document.getElementById('play-label');
@@ -572,6 +648,11 @@
     const pauseIcon = document.getElementById('pause-icon');
     const pauseLabel = document.getElementById('pause-label');
     const stopBtn = document.getElementById('stop-btn');
+    browserPlayBtn.disabled = !isSpeechSupported;
+    localGenerateBtn.disabled = !isLocalTtsSupported;
+    if (!isLocalTtsSupported) {
+      localModelStatus.textContent = 'Local TTS requires a browser with WebAssembly and module worker support.';
+    }
 
     const waveform = document.getElementById('waveform');
     const statusText = document.getElementById('status-text');
@@ -672,14 +753,19 @@
     }
 
     // Update UI visual state (waveform, buttons, status badge)
-    function setSpeakingState(state) {
+    function setSpeakingState(state, activeSource = 'gemini') {
       const bars = waveform ? waveform.querySelectorAll('.wave-bar') : [];
 
       if (state === 'loading') {
         playBtn.disabled = true;
+        browserPlayBtn.disabled = true;
+        localGenerateBtn.disabled = true;
         playSpinner.classList.remove('hidden');
         playIcon.classList.add('hidden');
-        playLabel.textContent = 'Generating...';
+        playLabel.textContent = activeSource === 'local' ? 'Local TTS running...' : 'Generating...';
+        localSpinner.classList.toggle('hidden', activeSource !== 'local');
+        localIcon.classList.toggle('hidden', activeSource === 'local');
+        localGenerateLabel.textContent = activeSource === 'local' ? 'Preparing local MP3...' : 'Generate MP3 locally';
         if (waveform) waveform.classList.remove('is-speaking');
         bars.forEach(b => {
           b.classList.remove('bg-slate-300', 'bg-brand-600', 'bg-amber-400');
@@ -691,9 +777,14 @@
         stopBtn.disabled = true;
       } else if (state === 'speaking') {
         playBtn.disabled = false;
+        browserPlayBtn.disabled = !isSpeechSupported;
+        localGenerateBtn.disabled = !isLocalTtsSupported;
         playSpinner.classList.add('hidden');
         playIcon.classList.remove('hidden');
         playLabel.textContent = 'Generate & Play';
+        localSpinner.classList.add('hidden');
+        localIcon.classList.remove('hidden');
+        localGenerateLabel.textContent = 'Generate MP3 locally';
         isSpeaking = true;
         isPaused = false;
         if (waveform) waveform.classList.add('is-speaking');
@@ -709,9 +800,14 @@
         pauseIcon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>';
       } else if (state === 'paused') {
         playBtn.disabled = false;
+        browserPlayBtn.disabled = !isSpeechSupported;
+        localGenerateBtn.disabled = !isLocalTtsSupported;
         playSpinner.classList.add('hidden');
         playIcon.classList.remove('hidden');
         playLabel.textContent = 'Generate & Play';
+        localSpinner.classList.add('hidden');
+        localIcon.classList.remove('hidden');
+        localGenerateLabel.textContent = 'Generate MP3 locally';
         isSpeaking = true;
         isPaused = true;
         if (waveform) waveform.classList.remove('is-speaking');
@@ -727,9 +823,14 @@
         pauseIcon.innerHTML = '<path d="M8 5v14l11-7z"></path>';
       } else {
         playBtn.disabled = false;
+        browserPlayBtn.disabled = !isSpeechSupported;
+        localGenerateBtn.disabled = !isLocalTtsSupported;
         playSpinner.classList.add('hidden');
         playIcon.classList.remove('hidden');
         playLabel.textContent = 'Generate & Play';
+        localSpinner.classList.add('hidden');
+        localIcon.classList.remove('hidden');
+        localGenerateLabel.textContent = 'Generate MP3 locally';
         isSpeaking = false;
         isPaused = false;
         if (waveform) waveform.classList.remove('is-speaking');
@@ -814,10 +915,207 @@
 
     // Stop all active audio sources (Gemini audio element or browser speech)
     function stopAllAudio() {
+      if (localTtsPending && localTtsWorker) {
+        localTtsWorker.postMessage({ type: 'stop' });
+        localTtsPending = null;
+        localTtsChunks = [];
+        localTtsPiece = -1;
+      }
       if (isSpeechSupported) synth.cancel();
       audioPlayer.pause();
       audioPlayer.currentTime = 0;
       setSpeakingState('ready');
+    }
+
+    function clearGeneratedAudio() {
+      currentPcm16 = null;
+      if (currentAudioUrl) {
+        URL.revokeObjectURL(currentAudioUrl);
+        currentAudioUrl = null;
+      }
+      audioPlayer.pause();
+      audioPlayer.removeAttribute('src');
+      audioPlayer.load();
+      audioPlayerContainer.classList.add('hidden');
+      downloadBtn.disabled = true;
+    }
+
+    function setLocalModelStatus(message, progress) {
+      localModelStatus.textContent = message;
+      if (typeof progress === 'number') {
+        const percentage = Math.max(0, Math.min(100, progress));
+        localModelProgressContainer.classList.remove('hidden');
+        localModelProgressContainer.querySelector('[role="progressbar"]').setAttribute('aria-valuenow', String(Math.round(percentage)));
+        localModelProgressBar.style.width = `${percentage}%`;
+      } else {
+        localModelProgressContainer.classList.add('hidden');
+        localModelProgressBar.style.width = '0%';
+        localModelProgressContainer.querySelector('[role="progressbar"]').setAttribute('aria-valuenow', '0');
+      }
+    }
+
+    function localLanguageCode() {
+      if (currentMode === 'hinglish') return 'hi';
+      if (currentMode === 'gujlish') return 'gu';
+      return currentMode;
+    }
+
+    function finishLocalTts() {
+      const sampleCount = localTtsChunks.reduce((total, chunk) => total + chunk.length, 0);
+      if (sampleCount === 0) {
+        failLocalTts('The local model returned no audio. Try shorter text or another voice.');
+        return;
+      }
+
+      const pcm16 = new Int16Array(sampleCount);
+      let offset = 0;
+      for (const chunk of localTtsChunks) {
+        for (let i = 0; i < chunk.length; i++) {
+          const sample = Math.max(-1, Math.min(1, chunk[i]));
+          pcm16[offset++] = Math.round(sample * (sample < 0 ? 32768 : 32767));
+        }
+      }
+
+      localTtsPending = null;
+      localTtsChunks = [];
+      localTtsPiece = -1;
+      currentPcm16 = pcm16;
+      currentSampleRate = 24000;
+      const wavBlob = pcmToWav(pcm16, currentSampleRate);
+      if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
+      currentAudioUrl = URL.createObjectURL(wavBlob);
+      audioPlayer.src = currentAudioUrl;
+      audioPlayer.playbackRate = parseFloat(rateSlider.value);
+      audioPlayer.volume = parseFloat(volumeSlider.value);
+      audioMeta.textContent = `Mithi v1 Edge · ${MODE_CONFIG[currentMode].label} · 24 kHz`;
+      audioPlayerContainer.classList.remove('hidden');
+      downloadBtn.disabled = false;
+      setSpeakingState('ready');
+      setLocalModelStatus('Local model ready. Audio was generated on this device.', null);
+      showToast('Local MP3 is ready to download.');
+    }
+
+    function failLocalTts(message) {
+      localTtsPending = null;
+      localTtsChunks = [];
+      localTtsPiece = -1;
+      if (localTtsWorker && !localTtsReady) {
+        localTtsWorker.terminate();
+        localTtsWorker = null;
+      }
+      setSpeakingState('ready');
+      setLocalModelStatus(`Local TTS failed: ${message}`, null);
+      showToast(`Local TTS failed: ${message}`);
+    }
+
+    function startPendingLocalTts() {
+      if (!localTtsPending || !localTtsReady || !localTtsWorker) return;
+      const request = localTtsPending;
+      localTtsChunks = [];
+      localTtsPiece = -1;
+      setSpeakingState('loading', 'local');
+      setLocalModelStatus('Generating speech on this device. Your text is not sent to a server.', null);
+      try {
+        localTtsWorker.postMessage({
+          type: 'synth',
+          id: request.id,
+          text: request.text,
+          lang: request.lang,
+          voice: request.voice,
+          opts: {
+            speed: parseFloat(rateSlider.value),
+            writer_temp: 0.7,
+            pitch_shift: 12 * Math.log2(parseFloat(pitchSlider.value)) + 0.6,
+            seed: Math.floor(Math.random() * 1000000)
+          }
+        });
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : 'The local model request could not be started.';
+        failLocalTts(reason);
+      }
+    }
+
+    function handleLocalTtsMessage(event) {
+      const message = event.data || {};
+      if (message.type === 'progress') {
+        const percentage = message.total > 0 && message.loaded >= 0
+          ? 100 * message.loaded / message.total
+          : message.loaded < 0 ? 100 : 0;
+        const detail = message.loaded >= 0 && message.total > 0
+          ? ` · ${(message.loaded / 1000000).toFixed(1)} / ${(message.total / 1000000).toFixed(0)} MB`
+          : '';
+        setLocalModelStatus(`${message.stage}${detail}`, percentage);
+      } else if (message.type === 'ready') {
+        localTtsReady = true;
+        setLocalModelStatus(`Local model ready · initialized in ${message.seconds.toFixed(1)} seconds.`, null);
+        startPendingLocalTts();
+      } else if (message.type === 'chunk' && localTtsPending && message.id === localTtsPending.id) {
+        if (message.piece !== localTtsPiece) {
+          if (localTtsPiece >= 0 && message.piece > localTtsPiece) {
+            localTtsChunks.push(new Float32Array(3600));
+          }
+          localTtsPiece = message.piece;
+        }
+        if (message.audio && message.audio.length) {
+          localTtsChunks.push(message.audio instanceof Float32Array ? message.audio : new Float32Array(message.audio));
+        }
+      } else if (message.type === 'done' && localTtsPending && message.id === localTtsPending.id) {
+        finishLocalTts();
+      } else if (message.type === 'error') {
+        const reason = message.message || 'The local model could not finish generation.';
+        if (!message.id || (localTtsPending && message.id === localTtsPending.id)) {
+          failLocalTts(reason);
+        }
+      }
+    }
+
+    function generateLocalTts() {
+      const text = textInput.value.trim();
+      if (!text) {
+        showToast('Please enter some text first.');
+        textInput.focus();
+        return;
+      }
+      if (text.length > 4000) {
+        showToast('Text must be 4,000 characters or fewer.');
+        textInput.focus();
+        return;
+      }
+      if (!isLocalTtsSupported) {
+        showToast('Local TTS requires WebAssembly and module worker support.');
+        return;
+      }
+
+      stopAllAudio();
+      clearGeneratedAudio();
+      usingFallback = false;
+      localTtsPending = {
+        id: ++localTtsRequestId,
+        text,
+        lang: localLanguageCode(),
+        voice: localVoiceSelect.value
+      };
+      setSpeakingState('loading', 'local');
+
+      if (localTtsReady) {
+        startPendingLocalTts();
+        return;
+      }
+      if (!localTtsWorker) {
+        setLocalModelStatus('Downloading and starting the local model. First use may take a few minutes.', 0);
+        try {
+          localTtsWorker = new Worker(new URL('./local-tts/worker.mjs', document.baseURI), { type: 'module' });
+          localTtsWorker.addEventListener('message', handleLocalTtsMessage);
+          localTtsWorker.addEventListener('error', event => {
+            event.preventDefault();
+            failLocalTts(event.message || 'The local TTS runtime could not be loaded.');
+          });
+          localTtsWorker.postMessage({ type: 'init', base: LOCAL_MODEL_BASE, threads: 1 });
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : 'The local TTS runtime could not be started.';
+          failLocalTts(reason);
+        }
+      }
     }
 
     // Fallback: Browser Web Speech API preview
@@ -873,6 +1171,7 @@
       }
 
       stopAllAudio();
+      clearGeneratedAudio();
       setSpeakingState('loading');
 
       const voiceName = geminiVoiceSelect.value || 'Kore';
@@ -1092,6 +1391,29 @@
     });
 
     playBtn.addEventListener('click', speakText);
+    localGenerateBtn.addEventListener('click', generateLocalTts);
+
+    browserPlayBtn.addEventListener('click', () => {
+      const text = textInput.value.trim();
+      if (!text) {
+        showToast('Please enter some text first.');
+        textInput.focus();
+        return;
+      }
+      if (text.length > 4000) {
+        showToast('Text must be 4,000 characters or fewer.');
+        textInput.focus();
+        return;
+      }
+      if (!isSpeechSupported) {
+        showToast('Browser speech is unavailable in this browser.');
+        return;
+      }
+
+      stopAllAudio();
+      clearGeneratedAudio();
+      speakWithBrowserFallback(text, 'No Gemini request was sent.');
+    });
 
     pauseBtn.addEventListener('click', () => {
       if (!isSpeaking) return;
