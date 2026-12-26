@@ -8,7 +8,7 @@ VaniFlow is a responsive text-to-speech studio for English, Hindi, Gujarati, and
 - Seven Gemini voices and five speaking styles.
 - Browser speech preview as a fallback when Gemini TTS is unavailable.
 - MP3 export with client-side `lamejs` encoding.
-- Playback controls for speed, volume, pause, resume, and stop.
+- Playback controls plus a collapsible Audio controls drawer for speed, pitch, and volume.
 - Language samples, copy/clear controls, and character/word counts.
 - Responsive layouts, keyboard focus indicators, larger touch controls, and reduced-motion support.
 - Server-side API key handling: the browser never receives the Gemini API key.
