@@ -4,13 +4,13 @@ VaniFlow is a responsive text-to-speech studio for English, Hindi, Gujarati, and
 
 ## Features
 
-- Five language modes: English, Hindi, Gujarati, Hindi + English, and Gujarati + English.
-- Seven Gemini voices and five speaking styles.
-- Local on-device speech generation for English, Hindi, Gujarati, and their mixed modes, with no Gemini request.
+- Female and male local voices, with script-based handling for English, Hindi, Gujarati, and mixed-language text.
+- Local on-device speech generation without a Gemini request.
+- Optional Gemini generation using the server's default voice and style.
 - Browser speech preview as a fallback or quick playback option.
 - MP3 export for Gemini and local-model audio with client-side `lamejs` encoding.
 - Playback controls plus a collapsible Audio controls drawer for speed, pitch, and volume.
-- Language samples, copy/clear controls, and character/word counts.
+- English sample, copy/clear controls, and character/word counts.
 - Responsive layouts, keyboard focus indicators, larger touch controls, and reduced-motion support.
 - Server-side Gemini API key handling: the browser never receives the Gemini API key.
 - Local model text is processed in the browser and is not sent to VaniFlow's server.
@@ -62,14 +62,15 @@ For a non-Netlify host, run `server.js`. Set `GEMINI_API_KEY` in the host's priv
 
 ## Usage
 
-1. Choose a language mode.
-2. Enter up to 4,000 characters, or load a sample.
-3. Select a Gemini voice and delivery style.
-4. Choose **Generate MP3 locally** for on-device speech without a Gemini request, or **Generate & Play** to use Gemini.
-5. On first local generation, allow time for the model and runtime files (tens of megabytes) to download. The browser caches them for later use.
-6. Download the MP3 or play it in the built-in player. **Speak without Gemini** uses a browser-installed voice for a quick preview only.
+1. Choose **Female** or **Male** for local speech.
+2. Enter up to 4,000 characters, or load the English sample.
+3. Choose **Generate MP3 locally** for on-device speech without a Gemini request, or **Generate & Play** to use Gemini's default voice and style.
+4. Local speech detects Gujarati and Devanagari scripts automatically; other text uses English. On first local generation, allow time for the model/runtime files to download.
+5. Download the MP3 or play it in the built-in player. **Speak without Gemini** uses an installed device voice for a quick preview only.
 
-Local TTS uses Mithi v1 Edge in the browser; entered text stays on your device. It supports English, Hindi, Gujarati, and the corresponding mixed modes. Browser Web Speech previews depend on voices installed on the device and cannot be exported as MP3. Speed and pitch are passed to local synthesis; speed and volume also apply to playback.
+Local TTS runs in the browser; entered text stays on your device. Browser Web Speech previews depend on voices installed on the device and cannot be exported as MP3. Speed and pitch are passed to local synthesis; speed and volume also apply to playback.
+
+Speech generation skips Markdown formatting characters (`*`, `_`, `#`, and backticks) without changing the text in the editor.
 
 ## Implementation
 

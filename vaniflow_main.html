@@ -173,79 +173,12 @@
 
     <!-- Main Card -->
     <div class="bg-white rounded-2xl sm:rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
-      
-      <!-- 1. Language Mode Selector -->
-      <div class="border-b border-slate-100 px-4 sm:px-7 pt-3 sm:pt-4 pb-3 bg-slate-50/50">
-        <div class="flex items-center justify-between mb-3">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Language Mode</span>
-          <span class="text-xs text-slate-400">Choose your speech language</span>
-        </div>
-        <div class="grid grid-cols-1 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pb-1" role="group" aria-label="Language modes">
-          <button type="button" data-mode="en" aria-pressed="true" class="mode-tab min-h-[44px] sm:min-h-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition-all bg-brand-600 text-white shadow-sm">
-            English
-          </button>
-          <button type="button" data-mode="hi" aria-pressed="false" class="mode-tab min-h-[44px] sm:min-h-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
-            Hindi (हिन्दी)
-          </button>
-          <button type="button" data-mode="gu" aria-pressed="false" class="mode-tab min-h-[44px] sm:min-h-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
-            Gujarati (ગુજરાતી)
-          </button>
-          <button type="button" data-mode="hinglish" aria-pressed="false" class="mode-tab min-h-[44px] sm:min-h-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
-            Hindi + English
-          </button>
-          <button type="button" data-mode="gujlish" aria-pressed="false" class="mode-tab min-h-[44px] sm:min-h-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
-            Gujarati + English
-          </button>
-        </div>
-
-        <!-- Contextual Tip for Mixed Modes -->
-        <div id="mixed-mode-tip" class="hidden mt-3 p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-start gap-2.5 text-xs text-indigo-900 leading-relaxed">
-            <svg class="w-4 h-4 text-indigo-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-            </svg>
-            <span id="mixed-tip-text">Tip: Using Devanagari script mixed with English words gives the most natural pronunciation.</span>
-          </div>
-          <div class="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-indigo-100 shrink-0 self-start sm:self-auto">
-            <span class="text-[11px] font-medium text-slate-500 pl-2 pr-1">Base voice:</span>
-            <button type="button" id="base-native-btn" aria-pressed="true" class="min-h-[40px] px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-600 text-white transition-all">Hindi</button>
-            <button type="button" id="base-en-btn" aria-pressed="false" class="min-h-[40px] px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition-all">English</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 2. Voice Selector & Notice -->
       <div class="px-4 sm:px-7 pt-3 sm:pt-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-          <!-- Gemini AI Voice Selector -->
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <label for="gemini-voice-select" class="text-xs font-semibold uppercase tracking-wider text-slate-500">AI Voice (Gemini TTS)</label>
-              <span class="text-[11px] font-medium text-brand-600 bg-brand-50 px-2 py-0.5 rounded-md">Downloadable MP3</span>
-            </div>
-            <div class="relative">
-              <select id="gemini-voice-select" class="w-full min-h-[48px] appearance-none bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-2xl px-4 py-3 pr-10 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all">
-                <option value="Kore">Kore (Firm & Clear)</option>
-                <option value="Puck">Puck (Upbeat & Friendly)</option>
-                <option value="Zephyr">Zephyr (Bright & Natural)</option>
-                <option value="Charon">Charon (Informative)</option>
-                <option value="Fenrir">Fenrir (Excitable & Warm)</option>
-                <option value="Aoede">Aoede (Breezy & Smooth)</option>
-                <option value="Leda">Leda (Youthful)</option>
-              </select>
-              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-400">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                </svg>
-              </div>
-            </div>
-          </div>
-
-          <!-- On-device TTS Voice Selector -->
+        <div class="max-w-3xl">
           <div>
             <div class="flex items-center justify-between mb-2">
               <label for="local-voice-select" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Local Voice</label>
-              <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">MP3 · No Gemini</span>
+              <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">MP3</span>
             </div>
             <div class="relative">
               <select id="local-voice-select" class="w-full min-h-[48px] appearance-none bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-2xl px-4 py-3 pr-10 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all">
@@ -263,41 +196,17 @@
                 <div id="local-model-progress-bar" class="h-full w-0 rounded-full bg-emerald-500 transition-all"></div>
               </div>
             </div>
-            <p id="local-model-status" role="status" aria-live="polite" class="mt-2 text-[11px] leading-relaxed text-slate-500">
-              First use downloads the model and runtime. Speech is generated on this device; your text is not sent to a server.
-            </p>
-          </div>
-
-          <!-- Speaking Style / Tone -->
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <label for="style-select" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Voice Style / Tone</label>
-              <span class="text-[11px] text-slate-400">Guides AI delivery</span>
-            </div>
-            <div class="relative">
-              <select id="style-select" class="w-full min-h-[48px] appearance-none bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-2xl px-4 py-3 pr-10 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all">
-                <option value="naturally and clearly">Natural & Clear</option>
-                <option value="cheerfully and warmly">Cheerful & Warm</option>
-                <option value="calmly and soothingly">Calm & Soothing</option>
-                <option value="in a professional news anchor tone">News Anchor</option>
-                <option value="expressively like a storyteller">Storyteller</option>
-              </select>
-              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-400">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                </svg>
-              </div>
-            </div>
+            <p id="local-model-status" role="status" aria-live="polite" class="sr-only"></p>
+            <p id="local-file-hint" role="status" class="hidden mt-2 text-xs leading-relaxed text-amber-700"></p>
           </div>
         </div>
 
-        <!-- Collapsible Browser Fallback Voice Selector -->
-        <details class="mt-2 group">
+        <details class="mt-3 group">
           <summary class="text-xs font-medium text-slate-400 hover:text-slate-600 cursor-pointer list-none inline-flex items-center gap-1.5 select-none">
-            <svg class="w-3.5 h-3.5 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="w-3.5 h-3.5 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
             </svg>
-            Device voice settings (used for local preview and fallback)
+            Device voice options
           </summary>
           <div class="mt-2.5 p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
@@ -317,16 +226,14 @@
                 </svg>
               </div>
             </div>
-            <!-- Missing Voice Notice -->
             <div id="voice-warning" class="hidden mt-2.5 p-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-800 text-xs flex items-start gap-2">
-              <svg class="w-4 h-4 text-amber-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+              <svg class="w-4 h-4 text-amber-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16.142c-.77 1.333.192 3 1.732 3z"></path>
               </svg>
               <span id="voice-warning-text">No dedicated voice found for this language on your device. Showing all available voices instead.</span>
             </div>
           </div>
         </details>
-
       </div>
 
       <!-- 3. Textarea & Quick Samples -->
@@ -555,33 +462,17 @@
     const synth = window.speechSynthesis;
     const LOCAL_MODEL_BASE = 'https://huggingface.co/Oomni/mithi-v1-edge/resolve/7daa03162a35644293950c8db367d9690e9552ee/';
 
-    // Sample text presets for each language mode
-    const SAMPLES = {
-      en: "Welcome to VaniFlow! This is a simple, fast, and natural text-to-speech studio running right inside your browser. Feel free to adjust the speed and pitch to match your preference.",
-      hi: "वाणीफ्लो में आपका स्वागत है। यह आपके ब्राउज़र में चलने वाला एक सरल और तेज़ टेक्स्ट-टू-स्पीच स्टूडियो है। अपनी पसंद के अनुसार गति और पिच को बदलकर देखें।",
-      gu: "વાણીફ્લોમાં આપનું સ્વાગત છે. આ તમારા બ્રાઉઝરમાં ચાલતું એક સરળ અને ઝડપી ટેક્સ્ટ-ટુ-સ્પીચ સ્ટુડિયો છે. તમારી પસંદ મુજબ સ્પીડ અને પિચ બદલીને અજમાવો.",
-      hinglish: "नमस्ते! VaniFlow में आपका welcome है। आप यहाँ Hindi और English को mix करके आसानी से natural voice generate कर सकते हैं। Just type your text and click Generate & Play!",
-      gujlish: "નમસ્તે! VaniFlow માં તમારું welcome છે. તમે અહીં Gujarati અને English ને mix કરીને easily natural voice generate કરી શકો છો. Just type your text and click Generate & Play!"
-    };
-
-    // Language configuration
-    const MODE_CONFIG = {
-      en: { label: 'English', prefix: 'en', isMixed: false },
-      hi: { label: 'Hindi', prefix: 'hi', isMixed: false },
-      gu: { label: 'Gujarati', prefix: 'gu', isMixed: false },
-      hinglish: { label: 'Hindi + English', prefix: 'hi', nativeLabel: 'Hindi', tip: 'Tip: Using Devanagari script mixed with English words gives the most natural pronunciation.', isMixed: true },
-      gujlish: { label: 'Gujarati + English', prefix: 'gu', nativeLabel: 'Gujarati', tip: 'Tip: Using Gujarati script mixed with English words gives the most natural pronunciation.', isMixed: true }
-    };
+    const SAMPLE_TEXT = 'Welcome to VaniFlow! This is a simple, fast, and natural text-to-speech studio running right inside your browser. Feel free to adjust the speed and pitch to match your preference.';
+    const LOCAL_LANGUAGE_LABELS = { en: 'English', hi: 'Hindi', gu: 'Gujarati' };
 
     // Application state
     let allVoices = [];
-    let currentMode = 'en';
-    let mixedBase = 'native'; // 'native' or 'en'
     let isPaused = false;
     let isSpeaking = false;
     let currentAudioUrl = null;
     let currentPcm16 = null;
     let currentSampleRate = 24000;
+    let currentAudioLanguage = 'en';
     let usingFallback = false;
     let localTtsWorker = null;
     let localTtsReady = false;
@@ -591,12 +482,6 @@
     let localTtsPiece = -1;
 
     // DOM elements
-    const modeTabs = document.querySelectorAll('.mode-tab');
-    const mixedModeTip = document.getElementById('mixed-mode-tip');
-    const mixedTipText = document.getElementById('mixed-tip-text');
-    const baseNativeBtn = document.getElementById('base-native-btn');
-    const baseEnBtn = document.getElementById('base-en-btn');
-
     const geminiVoiceSelect = document.getElementById('gemini-voice-select');
     const localVoiceSelect = document.getElementById('local-voice-select');
     const styleSelect = document.getElementById('style-select');
@@ -618,6 +503,7 @@
     const downloadBtn = document.getElementById('download-btn');
     const downloadHelp = document.getElementById('download-help');
     const localModelStatus = document.getElementById('local-model-status');
+    const localFileHint = document.getElementById('local-file-hint');
     const localModelProgressContainer = document.getElementById('local-model-progress-container');
     const localModelProgressBar = document.getElementById('local-model-progress-bar');
 
@@ -648,11 +534,15 @@
     if (!isServedOverHttp) {
       const serverInstructions = 'This page was opened as a local file. Run "node server.js" in the project folder, then open http://localhost:3000 to generate MP3s.';
       localModelStatus.textContent = `${serverInstructions} Browsers block local model workers on file:// pages.`;
+      localFileHint.textContent = serverInstructions;
+      localFileHint.classList.remove('hidden');
       downloadHelp.textContent = `${serverInstructions} Browser speech preview cannot be downloaded as an MP3.`;
       playBtn.title = serverInstructions;
       localGenerateBtn.title = serverInstructions;
     } else if (!isLocalTtsSupported) {
       localModelStatus.textContent = 'Local TTS requires a browser with WebAssembly and module worker support.';
+      localFileHint.textContent = localModelStatus.textContent;
+      localFileHint.classList.remove('hidden');
     }
 
     const waveform = document.getElementById('waveform');
@@ -682,13 +572,33 @@
       wordCount.textContent = `${words} ${words === 1 ? 'word' : 'words'}`;
     }
 
-    // Determine active language prefix to filter browser fallback voices
-    function getTargetLangPrefix() {
-      const config = MODE_CONFIG[currentMode];
-      if (config.isMixed && mixedBase === 'en') {
-        return 'en';
+    function getSpeechText() {
+      const inputText = textInput.value.trim();
+      if (!inputText) {
+        showToast('Please enter some text first.');
+        textInput.focus();
+        return null;
       }
-      return config.prefix;
+      if (inputText.length > 4000) {
+        showToast('Text must be 4,000 characters or fewer.');
+        textInput.focus();
+        return null;
+      }
+
+      const speechText = inputText.replace(/[*_#`]/g, '').trim();
+      if (!speechText) {
+        showToast('No text remains to read after removing formatting characters.');
+        textInput.focus();
+        return null;
+      }
+      return speechText;
+    }
+
+    // Determine active language prefix to filter browser fallback voices
+    function getTargetLangPrefix(text = '') {
+      if (/[\u0A80-\u0AFF]/.test(text)) return 'gu';
+      if (/[\u0900-\u097F]/.test(text)) return 'hi';
+      return 'en';
     }
 
     // Load and populate browser fallback voice dropdown
@@ -956,13 +866,12 @@
       }
     }
 
-    function localLanguageCode() {
-      if (currentMode === 'hinglish') return 'hi';
-      if (currentMode === 'gujlish') return 'gu';
-      return currentMode;
+    function localLanguageCode(text) {
+      return getTargetLangPrefix(text);
     }
 
     function finishLocalTts() {
+      const languageCode = localTtsPending ? localTtsPending.lang : 'en';
       const sampleCount = localTtsChunks.reduce((total, chunk) => total + chunk.length, 0);
       if (sampleCount === 0) {
         failLocalTts('The local model returned no audio. Try shorter text or another voice.');
@@ -983,13 +892,14 @@
       localTtsPiece = -1;
       currentPcm16 = pcm16;
       currentSampleRate = 24000;
+      currentAudioLanguage = languageCode;
       const wavBlob = pcmToWav(pcm16, currentSampleRate);
       if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
       currentAudioUrl = URL.createObjectURL(wavBlob);
       audioPlayer.src = currentAudioUrl;
       audioPlayer.playbackRate = parseFloat(rateSlider.value);
       audioPlayer.volume = parseFloat(volumeSlider.value);
-      audioMeta.textContent = `Local voice · ${MODE_CONFIG[currentMode].label} · 24 kHz`;
+      audioMeta.textContent = `Local voice · ${LOCAL_LANGUAGE_LABELS[languageCode]} · 24 kHz`;
       audioPlayerContainer.classList.remove('hidden');
       downloadBtn.disabled = false;
       setSpeakingState('ready');
@@ -1072,17 +982,8 @@
     }
 
     function generateLocalTts() {
-      const text = textInput.value.trim();
-      if (!text) {
-        showToast('Please enter some text first.');
-        textInput.focus();
-        return;
-      }
-      if (text.length > 4000) {
-        showToast('Text must be 4,000 characters or fewer.');
-        textInput.focus();
-        return;
-      }
+      const text = getSpeechText();
+      if (text === null) return;
       if (!isLocalTtsSupported) {
         showToast(isServedOverHttp
           ? 'Local TTS requires WebAssembly and module worker support.'
@@ -1096,7 +997,7 @@
       localTtsPending = {
         id: ++localTtsRequestId,
         text,
-        lang: localLanguageCode(),
+        lang: localLanguageCode(text),
         voice: localVoiceSelect.value
       };
       setSpeakingState('loading', 'local');
@@ -1135,12 +1036,16 @@
       const utterance = new SpeechSynthesisUtterance(text);
 
       const selectedURI = voiceSelect.value;
-      const chosenVoice = allVoices.find(v => v.voiceURI === selectedURI);
+      const targetPrefix = getTargetLangPrefix(text);
+      const selectedVoice = allVoices.find(v => v.voiceURI === selectedURI);
+      const chosenVoice = selectedVoice && selectedVoice.lang.toLowerCase().startsWith(targetPrefix)
+        ? selectedVoice
+        : allVoices.find(v => v.lang.toLowerCase().startsWith(targetPrefix)) || selectedVoice;
       if (chosenVoice) {
         utterance.voice = chosenVoice;
         utterance.lang = chosenVoice.lang;
       } else {
-        utterance.lang = getTargetLangPrefix();
+        utterance.lang = targetPrefix;
       }
 
       utterance.rate = parseFloat(rateSlider.value);
@@ -1162,17 +1067,8 @@
 
     // Core Generate & Play function using Gemini TTS API
     async function speakText() {
-      const text = textInput.value.trim();
-      if (!text) {
-        showToast('Please enter some text first.');
-        textInput.focus();
-        return;
-      }
-      if (text.length > 4000) {
-        showToast('Text must be 4,000 characters or fewer.');
-        textInput.focus();
-        return;
-      }
+      const text = getSpeechText();
+      if (text === null) return;
       if (!isServedOverHttp) {
         showToast('Run "node server.js" in the project folder and open http://localhost:3000 to generate audio.');
         return;
@@ -1182,8 +1078,8 @@
       clearGeneratedAudio();
       setSpeakingState('loading');
 
-      const voiceName = geminiVoiceSelect.value || 'Kore';
-      const stylePrompt = styleSelect.value || 'naturally and clearly';
+      const voiceName = geminiVoiceSelect ? geminiVoiceSelect.value || 'Kore' : 'Kore';
+      const stylePrompt = styleSelect ? styleSelect.value || 'naturally and clearly' : 'naturally and clearly';
 
       try {
         const response = await fetch('/api/generate', {
@@ -1212,6 +1108,7 @@
         // Save raw PCM16 samples so the MP3 download button can encode them on demand
         currentPcm16 = pcm16;
         currentSampleRate = sampleRate;
+        currentAudioLanguage = getTargetLangPrefix(text);
 
         const wavBlob = pcmToWav(pcm16, sampleRate);
         if (currentAudioUrl) {
@@ -1236,68 +1133,14 @@
       }
     }
 
-    // Switch Language Mode
-    function setMode(mode) {
-      currentMode = mode;
-      const config = MODE_CONFIG[mode];
-
-      modeTabs.forEach(tab => {
-        tab.setAttribute('aria-pressed', String(tab.dataset.mode === mode));
-        if (tab.dataset.mode === mode) {
-          tab.className = 'mode-tab min-h-[44px] sm:min-h-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition-all bg-brand-600 text-white shadow-sm';
-        } else {
-          tab.className = 'mode-tab min-h-[44px] sm:min-h-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
-        }
-      });
-
-      if (config.isMixed) {
-        mixedModeTip.classList.remove('hidden');
-        mixedTipText.textContent = config.tip;
-        baseNativeBtn.textContent = config.nativeLabel;
-        updateMixedBaseButtons();
-      } else {
-        mixedModeTip.classList.add('hidden');
-      }
-
-      populateVoices();
-    }
-
-    function updateMixedBaseButtons() {
-      baseNativeBtn.setAttribute('aria-pressed', String(mixedBase === 'native'));
-      baseEnBtn.setAttribute('aria-pressed', String(mixedBase === 'en'));
-      if (mixedBase === 'native') {
-        baseNativeBtn.className = 'min-h-[40px] px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-600 text-white transition-all';
-        baseEnBtn.className = 'min-h-[40px] px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition-all';
-      } else {
-        baseEnBtn.className = 'min-h-[40px] px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-600 text-white transition-all';
-        baseNativeBtn.className = 'min-h-[40px] px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition-all';
-      }
-    }
-
     // Event Listeners
-    modeTabs.forEach(tab => {
-      tab.addEventListener('click', () => setMode(tab.dataset.mode));
-    });
-
-    baseNativeBtn.addEventListener('click', () => {
-      mixedBase = 'native';
-      updateMixedBaseButtons();
-      populateVoices();
-    });
-
-    baseEnBtn.addEventListener('click', () => {
-      mixedBase = 'en';
-      updateMixedBaseButtons();
-      populateVoices();
-    });
-
     showAllVoicesCheckbox.addEventListener('change', populateVoices);
     textInput.addEventListener('input', updateCounters);
 
     sampleBtn.addEventListener('click', () => {
-      textInput.value = SAMPLES[currentMode];
+      textInput.value = SAMPLE_TEXT;
       updateCounters();
-      showToast(`Loaded ${MODE_CONFIG[currentMode].label} sample`);
+      showToast('Loaded English sample');
     });
 
     copyBtn.addEventListener('click', async () => {
@@ -1374,13 +1217,13 @@
         mp3Url = URL.createObjectURL(mp3Blob);
         const a = document.createElement('a');
         a.href = mp3Url;
-        a.download = `vaniflow-${currentMode}.mp3`;
+        a.download = `vaniflow-${currentAudioLanguage}.mp3`;
         a.style.display = 'none';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         window.setTimeout(() => URL.revokeObjectURL(mp3Url), 1000);
-        showToast(`MP3 download started: vaniflow-${currentMode}.mp3`);
+        showToast(`MP3 download started: vaniflow-${currentAudioLanguage}.mp3`);
       } catch (err) {
         if (mp3Url) URL.revokeObjectURL(mp3Url);
         showToast('MP3 download failed. Please try again.');
@@ -1425,17 +1268,8 @@
     localGenerateBtn.addEventListener('click', generateLocalTts);
 
     browserPlayBtn.addEventListener('click', () => {
-      const text = textInput.value.trim();
-      if (!text) {
-        showToast('Please enter some text first.');
-        textInput.focus();
-        return;
-      }
-      if (text.length > 4000) {
-        showToast('Text must be 4,000 characters or fewer.');
-        textInput.focus();
-        return;
-      }
+      const text = getSpeechText();
+      if (text === null) return;
       if (!isSpeechSupported) {
         showToast('Browser speech is unavailable in this browser.');
         return;
@@ -1486,7 +1320,7 @@
     }
 
     // Load initial English sample
-    textInput.value = SAMPLES.en;
+    textInput.value = SAMPLE_TEXT;
     updateCounters();
 
     // Stop speech when leaving page
